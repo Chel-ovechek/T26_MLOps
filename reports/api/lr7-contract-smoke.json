@@ -1,0 +1,119 @@
+{
+  "base_url": "http://127.0.0.1:18087",
+  "passed": true,
+  "cases": [
+    {
+      "name": "valid",
+      "request": {
+        "method": "POST",
+        "path": "/predict",
+        "body": {
+          "dep_hour": 9,
+          "is_weekend": 0
+        }
+      },
+      "expected_status": 200,
+      "actual_status": 200,
+      "response": {
+        "delay_probability": 0.8291666666666666,
+        "delayed": true,
+        "threshold": 0.5,
+        "model_version": "0.2.0",
+        "request_id": "lr7-valid"
+      },
+      "x_request_id": "lr7-valid",
+      "passed": true
+    },
+    {
+      "name": "hour_out_of_range",
+      "request": {
+        "method": "POST",
+        "path": "/predict",
+        "body": {
+          "dep_hour": 24,
+          "is_weekend": 0
+        }
+      },
+      "expected_status": 422,
+      "actual_status": 422,
+      "response": {
+        "error_code": "validation_error",
+        "message": "Запрос не соответствует контракту",
+        "request_id": "lr7-hour-out-of-range",
+        "details": [
+          {
+            "location": [
+              "body",
+              "dep_hour"
+            ],
+            "message": "Input should be less than or equal to 23",
+            "error_type": "less_than_equal"
+          }
+        ]
+      },
+      "x_request_id": "lr7-hour-out-of-range",
+      "passed": true
+    },
+    {
+      "name": "unknown_field",
+      "request": {
+        "method": "POST",
+        "path": "/predict",
+        "body": {
+          "dep_hour": 9,
+          "is_weekend": 0,
+          "actual_delay": 30
+        }
+      },
+      "expected_status": 422,
+      "actual_status": 422,
+      "response": {
+        "error_code": "validation_error",
+        "message": "Запрос не соответствует контракту",
+        "request_id": "lr7-unknown-field",
+        "details": [
+          {
+            "location": [
+              "body",
+              "actual_delay"
+            ],
+            "message": "Extra inputs are not permitted",
+            "error_type": "extra_forbidden"
+          }
+        ]
+      },
+      "x_request_id": "lr7-unknown-field",
+      "passed": true
+    },
+    {
+      "name": "wrong_type",
+      "request": {
+        "method": "POST",
+        "path": "/predict",
+        "body": {
+          "dep_hour": "9",
+          "is_weekend": 0
+        }
+      },
+      "expected_status": 422,
+      "actual_status": 422,
+      "response": {
+        "error_code": "validation_error",
+        "message": "Запрос не соответствует контракту",
+        "request_id": "lr7-wrong-type",
+        "details": [
+          {
+            "location": [
+              "body",
+              "dep_hour"
+            ],
+            "message": "Input should be a valid integer",
+            "error_type": "int_type"
+          }
+        ]
+      },
+      "x_request_id": "lr7-wrong-type",
+      "passed": true
+    }
+  ]
+}
