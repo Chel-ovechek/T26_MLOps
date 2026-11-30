@@ -207,13 +207,35 @@ docker compose down
 - **Размер образа.** `docker image inspect` показывает 838 389 587 байт; основной вес (около 380 МБ в `docker history`) даёт установка зависимостей (numpy, scipy, pandas, scikit-learn). Слой `COPY /wheels` (78 МБ) остаётся в истории образа, хотя файлов в итоговой файловой системе нет (`rm -rf /wheels` создаёт новый слой). Убрать его можно через `RUN --mount=type=bind,from=quality,source=/wheels,target=/wheels`; это не сделано, чтобы не менять проверенный образ.
 - **Коэффициенты участников.** Коэффициенты за ЛР6 записаны в итоговом комментарии общего issue #77.
 
+## Сервис предсказаний и контракт API (ЛР7)
+
+API версии 0.3.0 принимает `dep_hour` (целое 0–23) и `is_weekend` (целое 0 или 1). Неизвестные поля, строки, дробные значения и boolean вместо integer отвергаются. `POST /predict` возвращает вероятность, решение, порог, версию модели и request ID. В JSON ответа или ошибки request ID совпадает с `X-Request-ID`. `/healthz` проверяет, что процесс отвечает. Если файл модели отсутствует, `/readyz` и `/predict` возвращают 503. Повреждённый файл останавливает запуск.
+
+Из корня репозитория, с активным окружением Python 3.12:
+
+```powershell
+python -m pip install -e ".[dev,tracking]"
+python -m ruff check .
+python -m pytest -q
+python scripts/export_openapi.py --output reports/openapi/lr7-openapi.json
+
+$sha = git rev-parse --short HEAD
+$env:IMAGE_TAG = "lr7-$sha"
+$env:APP_PORT = "8080"
+docker compose up --build --detach --wait
+python scripts/api_contract_smoke.py --base-url http://127.0.0.1:8080 --output reports/api/lr7-contract-smoke.json
+docker compose down
+```
+
+В HTTP-отчёте ожидаются `valid` (200), `hour_out_of_range` (422), `unknown_field` (422) и `wrong_type` (422). Swagger UI доступен на `/docs` во время работы сервиса. [Сохранённая схема](reports/openapi/lr7-openapi.json) автоматически сверяется с кодом. [HTTP-отчёт](reports/api/lr7-contract-smoke.json) создаёт smoke-скрипт. Проверки и ограничения описаны в [таблице рисков](docs/api/lr7-risk-table.md), последствия для клиентов — в [таблице совместимости](docs/api/lr7-compatibility.md).
+
 ## Структура
 
 - `src/mlops_team1/` — код проекта
 - `tests/` — тесты
 - `.github/workflows/ci.yml` — автоматические проверки (CI)
 - `data/` — контракт и `.dvc`-метаданные набора; сами CSV в Git не добавляются, их версионирует DVC (см. `.gitignore`)
-- `reports/` — отчёты проверок (создаются командой, в Git не хранятся, кроме `reports/experiments/`, `reports/tests/` и `reports/container/`)
+- `reports/` — отчёты экспериментов, тестов, контейнера и контракта API
 - `Dockerfile`, `compose.yaml`, `.dockerignore` — образ и запуск контейнера (ЛР6)
 - `scripts/container_smoke.py` — smoke test контейнера (ЛР6)
 - `docs/` — документация, в том числе `docs/reproducibility/` с протоколом и отчётами версий данных, `docs/testing/` с таблицей рисков тестов (ЛР5) и `docs/containers/` с таблицей рисков контейнера (ЛР6)
