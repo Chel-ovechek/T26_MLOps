@@ -39,18 +39,19 @@ def add_extra_column(lines: list[str]) -> list[str]:
     return [lines[0] + ",Extra"] + [line + ",x" for line in lines[1:]]
 
 
-def run(
-    tmp_path: Path, lines: list[str], contract: Path = CONTRACT
-) -> tuple[int, Path]:
+def run(tmp_path: Path, lines: list[str], contract: Path = CONTRACT) -> tuple[int, Path]:
     """Пишет данные во временный файл и запускает валидатор."""
     data = tmp_path / "data.csv"
     data.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     report = tmp_path / "reports" / "report.json"
     code = main(
         [
-            "--data", str(data),
-            "--contract", str(contract),
-            "--report", str(report),
+            "--data",
+            str(data),
+            "--contract",
+            str(contract),
+            "--report",
+            str(report),
         ]
     )
     return code, report
@@ -80,8 +81,14 @@ def test_report_has_required_fields_and_hash(tmp_path: Path) -> None:
     data_bytes = (tmp_path / "data.csv").read_bytes()
     assert code == 0
     for key in (
-        "contract_version", "dataset", "data_file",
-        "sha256", "rows", "columns", "passed", "checks",
+        "contract_version",
+        "dataset",
+        "data_file",
+        "sha256",
+        "rows",
+        "columns",
+        "passed",
+        "checks",
     ):
         assert key in content
     assert content["contract_version"] == contract["contract_version"]
@@ -92,25 +99,19 @@ def test_report_has_required_fields_and_hash(tmp_path: Path) -> None:
 # --- Негативные сценарии: данные нарушают контракт -------------------------
 
 BAD_CASES = [
-    pytest.param(
-        lambda ls: set_cell(ls, 1, HOUR, "25"), "ranges", id="dephour_25"
-    ),
+    pytest.param(lambda ls: set_cell(ls, 1, HOUR, "25"), "ranges", id="dephour_25"),
     pytest.param(
         lambda ls: set_cell(ls, 1, WEEKEND, "2"),
         "allowed_values",
         id="isweekend_2",
     ),
-    pytest.param(
-        drop_last_column, "required_columns", id="no_arrdelay_column"
-    ),
+    pytest.param(drop_last_column, "required_columns", id="no_arrdelay_column"),
     pytest.param(
         lambda ls: set_cell(ls, 1, DELAY, ""),
         "no_missing_values",
         id="missing_value",
     ),
-    pytest.param(
-        lambda ls: set_cell(ls, 1, HOUR, "5.5"), "types", id="fractional_hour"
-    ),
+    pytest.param(lambda ls: set_cell(ls, 1, HOUR, "5.5"), "types", id="fractional_hour"),
     pytest.param(
         lambda ls: set_cell(ls, 1, DELAY, "2000"),
         "ranges",
@@ -121,9 +122,7 @@ BAD_CASES = [
         "types",
         id="bad_date_format",
     ),
-    pytest.param(
-        lambda ls: ls + [ls[-1]], "duplicates", id="duplicate_row"
-    ),
+    pytest.param(lambda ls: ls + [ls[-1]], "duplicates", id="duplicate_row"),
     pytest.param(
         lambda ls: set_cell(ls, 2, DATE, "2026-01-01"),
         "sorted",
@@ -149,6 +148,8 @@ def test_violation_is_detected(tmp_path: Path, mutate, expected: str) -> None:
     code, report = run(tmp_path, mutate(sample_lines()))
     assert code == 1
     assert failed_checks(report) == {expected}
+
+
 def test_short_row_is_detected(tmp_path: Path) -> None:
     lines = sample_lines()
     lines[1] = ",".join(lines[1].split(",")[:-1])
@@ -179,9 +180,12 @@ def test_unsupported_type_in_contract_fails(tmp_path: Path) -> None:
 def test_missing_data_file_fails(tmp_path: Path) -> None:
     code = main(
         [
-            "--data", str(tmp_path / "nope.csv"),
-            "--contract", str(CONTRACT),
-            "--report", str(tmp_path / "report.json"),
+            "--data",
+            str(tmp_path / "nope.csv"),
+            "--contract",
+            str(CONTRACT),
+            "--report",
+            str(tmp_path / "report.json"),
         ]
     )
     assert code == 2

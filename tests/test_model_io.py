@@ -66,9 +66,7 @@ CORRUPTIONS = [
 
 
 @pytest.mark.parametrize("corrupt", CORRUPTIONS)
-def test_load_bundle_rejects_corrupted_file(
-    model: Path, tmp_path: Path, corrupt
-) -> None:
+def test_load_bundle_rejects_corrupted_file(model: Path, tmp_path: Path, corrupt) -> None:
     broken = tmp_path / "broken.joblib"
     broken.write_bytes(corrupt(model.read_bytes()))
     with pytest.raises(ValueError, match="повреждён"):

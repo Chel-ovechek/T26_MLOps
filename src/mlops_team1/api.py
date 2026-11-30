@@ -140,9 +140,7 @@ def create_app(model_path: Path | None = None) -> FastAPI:
             elapsed = time.perf_counter() - started
             route_object = request.scope.get("route")
             route = getattr(route_object, "path", "unmatched")
-            HTTP_REQUESTS.labels(
-                method=request.method, route=route, status=str(status)
-            ).inc()
+            HTTP_REQUESTS.labels(method=request.method, route=route, status=str(status)).inc()
             HTTP_LATENCY.labels(method=request.method, route=route).observe(elapsed)
             LOGGER.info(
                 json.dumps(
@@ -182,9 +180,7 @@ def create_app(model_path: Path | None = None) -> FastAPI:
             status_code=exception.status_code,
             content=error_payload(
                 request,
-                error_code=(
-                    "not_ready" if exception.status_code == 503 else "http_error"
-                ),
+                error_code=("not_ready" if exception.status_code == 503 else "http_error"),
                 message=str(exception.detail),
             ),
             headers=exception.headers,
@@ -216,12 +212,8 @@ def create_app(model_path: Path | None = None) -> FastAPI:
         bundle = api.state.model_bundle
         if bundle is None:
             raise HTTPException(status_code=503, detail="Модель не загружена")
-        frame = pd.DataFrame(
-            [{"DepHour": payload.dep_hour, "IsWeekend": payload.is_weekend}]
-        )
-        probability = float(
-            bundle["model"].predict_proba(frame[bundle["features"]])[0, 1]
-        )
+        frame = pd.DataFrame([{"DepHour": payload.dep_hour, "IsWeekend": payload.is_weekend}])
+        probability = float(bundle["model"].predict_proba(frame[bundle["features"]])[0, 1])
         threshold = 0.5
         return PredictionResponse(
             delay_probability=probability,

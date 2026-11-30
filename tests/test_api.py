@@ -86,14 +86,10 @@ def test_predict_generates_request_id(trained_model_path: Path) -> None:
         pytest.param({"dep_hour": 10, "is_weekend": 2}, id="weekend-2"),
         pytest.param({"dep_hour": 10}, id="missing-field"),
         pytest.param({"dep_hour": "10", "is_weekend": 0}, id="hour-as-string"),
-        pytest.param(
-            {"dep_hour": 10, "is_weekend": 0, "arr_delay": 42}, id="extra-field"
-        ),
+        pytest.param({"dep_hour": 10, "is_weekend": 0, "arr_delay": 42}, id="extra-field"),
     ],
 )
-def test_predict_rejects_invalid_payload(
-    trained_model_path: Path, payload: dict
-) -> None:
+def test_predict_rejects_invalid_payload(trained_model_path: Path, payload: dict) -> None:
     with TestClient(create_app(trained_model_path)) as client:
         response = client.post("/predict", json=payload)
     assert response.status_code == 422, response.text

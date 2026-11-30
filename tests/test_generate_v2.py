@@ -59,9 +59,7 @@ def test_output_has_lf_only(tmp_path: Path) -> None:
 def test_v2_passes_contract(tmp_path: Path) -> None:
     data = make(tmp_path, "a.csv")
     report = tmp_path / "report.json"
-    code = validate(
-        ["--data", str(data), "--contract", str(CONTRACT), "--report", str(report)]
-    )
+    code = validate(["--data", str(data), "--contract", str(CONTRACT), "--report", str(report)])
     content = json.loads(report.read_text(encoding="utf-8"))
     assert code == 0
     assert content["passed"] is True

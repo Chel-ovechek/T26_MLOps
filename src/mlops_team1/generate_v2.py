@@ -45,11 +45,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     base = read_base(args.base)
-    last = (
-        datetime.datetime.strptime(base[-1][0], DATE_FORMAT)
-        .replace(tzinfo=datetime.UTC)
-        .date()
-    )
+    last = datetime.datetime.strptime(base[-1][0], DATE_FORMAT).replace(tzinfo=datetime.UTC).date()
     new_rows = make_rows(last, args.days, args.seed)
 
     args.out.parent.mkdir(parents=True, exist_ok=True)

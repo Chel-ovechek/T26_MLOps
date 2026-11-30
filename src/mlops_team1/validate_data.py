@@ -47,12 +47,8 @@ def split_cuts(dates: Sequence) -> tuple[int, int]:
 def split_summary(rows: list[dict], contract: dict) -> dict:
     """Границы периодов, размеры, доля опоздавших и проверка порядка времени."""
     columns = contract["columns"]
-    time_col = next(
-        (n for n, s in columns.items() if s.get("role") == "event_time"), None
-    )
-    target_col = next(
-        (n for n, s in columns.items() if s.get("role") == "target_source"), None
-    )
+    time_col = next((n for n, s in columns.items() if s.get("role") == "event_time"), None)
+    target_col = next((n for n, s in columns.items() if s.get("role") == "target_source"), None)
     if time_col is None or target_col is None:
         raise ContractError("contract needs roles event_time and target_source")
     items = sorted(
@@ -113,9 +109,7 @@ def result(name: str, problems: list[str]) -> dict:
     shown = "; ".join(problems[:MAX_EXAMPLES])
     hidden = len(problems) - MAX_EXAMPLES
     more = f" (+{hidden} more)" if hidden > 0 else ""
-    return make_check(
-        name, False, f"{len(problems)} violation(s): {shown}{more}"
-    )
+    return make_check(name, False, f"{len(problems)} violation(s): {shown}{more}")
 
 
 def is_empty(raw: str | None) -> bool:
@@ -129,11 +123,7 @@ def parse_value(raw: str, spec: dict):
         return int(raw.strip())
     if kind == "date":
         text = raw.strip()
-        parsed = (
-            datetime.strptime(text, spec["format"])
-            .replace(tzinfo=UTC)
-            .date()
-        )
+        parsed = datetime.strptime(text, spec["format"]).replace(tzinfo=UTC).date()
         if parsed.strftime(spec["format"]) != text:
             raise ValueError(f"{text!r} does not match {spec['format']}")
         return parsed
@@ -142,11 +132,7 @@ def parse_value(raw: str, spec: dict):
 
 def present_columns(columns: list[str], contract: dict) -> dict:
     """Столбцы контракта, которые есть в файле (отсутствующие ловит другая проверка)."""
-    return {
-        name: spec
-        for name, spec in contract["columns"].items()
-        if name in columns
-    }
+    return {name: spec for name, spec in contract["columns"].items() if name in columns}
 
 
 def parsed_cells(rows: list[dict], name: str, spec: dict) -> list:
@@ -180,9 +166,7 @@ def check_extra_columns(columns: list[str], contract: dict) -> dict:
 def check_minimum_rows(rows: list[dict], contract: dict) -> dict:
     minimum = contract["minimum_rows"]
     passed = len(rows) >= minimum
-    return make_check(
-        "minimum_rows", passed, f"rows={len(rows)}, minimum={minimum}"
-    )
+    return make_check("minimum_rows", passed, f"rows={len(rows)}, minimum={minimum}")
 
 
 def check_row_length(columns: list[str], rows: list[dict]) -> dict:
@@ -197,9 +181,7 @@ def check_row_length(columns: list[str], rows: list[dict]) -> dict:
     return result("row_length", problems)
 
 
-def check_not_null(
-    columns: list[str], rows: list[dict], contract: dict
-) -> dict:
+def check_not_null(columns: list[str], rows: list[dict], contract: dict) -> dict:
     problems = []
     for name, spec in present_columns(columns, contract).items():
         if spec.get("nullable", False):
@@ -210,9 +192,7 @@ def check_not_null(
     return result("no_missing_values", problems)
 
 
-def check_types(
-    columns: list[str], rows: list[dict], contract: dict
-) -> dict:
+def check_types(columns: list[str], rows: list[dict], contract: dict) -> dict:
     problems = []
     for name, spec in present_columns(columns, contract).items():
         for index, row in enumerate(rows):
@@ -226,9 +206,7 @@ def check_types(
     return result("types", problems)
 
 
-def check_ranges(
-    columns: list[str], rows: list[dict], contract: dict
-) -> dict:
+def check_ranges(columns: list[str], rows: list[dict], contract: dict) -> dict:
     problems = []
     for name, spec in present_columns(columns, contract).items():
         low = spec.get("minimum")
@@ -239,15 +217,11 @@ def check_ranges(
             too_low = low is not None and value < low
             too_high = high is not None and value > high
             if too_low or too_high:
-                problems.append(
-                    f"{name} line {line}: {value} not in [{low}, {high}]"
-                )
+                problems.append(f"{name} line {line}: {value} not in [{low}, {high}]")
     return result("ranges", problems)
 
 
-def check_allowed_values(
-    columns: list[str], rows: list[dict], contract: dict
-) -> dict:
+def check_allowed_values(columns: list[str], rows: list[dict], contract: dict) -> dict:
     problems = []
     for name, spec in present_columns(columns, contract).items():
         allowed = spec.get("allowed_values")
@@ -255,15 +229,11 @@ def check_allowed_values(
             continue
         for line, value in parsed_cells(rows, name, spec):
             if value not in allowed:
-                problems.append(
-                    f"{name} line {line}: {value} not in {allowed}"
-                )
+                problems.append(f"{name} line {line}: {value} not in {allowed}")
     return result("allowed_values", problems)
 
 
-def check_duplicates(
-    columns: list[str], rows: list[dict], contract: dict
-) -> dict:
+def check_duplicates(columns: list[str], rows: list[dict], contract: dict) -> dict:
     if contract.get("duplicate_rows") != "forbid":
         return make_check("duplicates", True, "duplicates allowed")
     seen: dict = {}
@@ -278,9 +248,7 @@ def check_duplicates(
     return result("duplicates", problems)
 
 
-def check_sorted(
-    columns: list[str], rows: list[dict], contract: dict
-) -> dict:
+def check_sorted(columns: list[str], rows: list[dict], contract: dict) -> dict:
     problems = []
     for name, spec in present_columns(columns, contract).items():
         order = spec.get("sorted")
@@ -291,16 +259,12 @@ def check_sorted(
         previous = None
         for line, value in parsed_cells(rows, name, spec):
             if previous is not None and value < previous:
-                problems.append(
-                    f"{name} line {line}: {value} is earlier than {previous}"
-                )
+                problems.append(f"{name} line {line}: {value} is earlier than {previous}")
             previous = value
     return result("sorted", problems)
 
 
-def run_checks(
-    columns: list[str], rows: list[dict], contract: dict
-) -> list[dict]:
+def run_checks(columns: list[str], rows: list[dict], contract: dict) -> list[dict]:
     return [
         check_required_columns(columns, contract),
         check_extra_columns(columns, contract),
