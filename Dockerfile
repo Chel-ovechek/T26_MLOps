@@ -50,6 +50,7 @@ RUN python -m pip install --no-cache-dir --no-index --find-links=/wheels mlops-t
 
 COPY --from=quality --chown=10001:10001 /artifacts/model.joblib /app/models/model.joblib
 
+COPY lr8-missing-image-source.txt /tmp/
 USER 10001:10001
 
 EXPOSE 8080
