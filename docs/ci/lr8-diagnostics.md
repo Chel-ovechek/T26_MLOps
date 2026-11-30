@@ -33,3 +33,10 @@
 - `pytest` и `container` не запустятся, потому что идут после упавшего шага и `needs: quality`.
 - Отчёт сохранится, так как upload выполняется с `if: always()`: в `validation/ci.json` будет `passed: false` и запись `types` с `passed: false`.
 - Исправление: вернуть `5` и повторить валидатор и pytest. Корневая причина: нечисловое значение в колонке с типом число.
+
+## 5. Фактический красный запуск
+
+- Run: https://github.com/GundosCore/T26_MLOps/actions/runs/46517120087 (run ID 46517120087), коммит с дефектом 433d09c.
+- Упавший шаг: `Validate data contract`. В логе: `FAIL types: 1 violation(s): DepHour line 2: 'oops'`, затем `Process completed with exit code 1`.
+- Шаги `Run tests`, `Export OpenAPI`, `Smoke training` и job `container` пропущены; `Upload diagnostics` выполнен.
+- В красном ZIP `ci-reports-46517120087-1` только `validation/ci.json`: `passed: false`, проверка `types` с `passed: false`.
