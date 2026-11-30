@@ -4,6 +4,8 @@
 
 ## Роль и версия
 
+Командная контрольная точка — тег [lr7-v1](https://github.com/GundosCore/T26_MLOps/tree/lr7-v1), коммит `7be03b281176f5a3f881d0ac33499da458df2efa`. На этой версии сохранены [отчёт HTTP smoke](https://github.com/GundosCore/T26_MLOps/blob/lr7-v1/reports/api/lr7-contract-smoke.json) и [схема OpenAPI](https://github.com/GundosCore/T26_MLOps/blob/lr7-v1/reports/openapi/lr7-openapi.json). Результаты личного прогона ниже относятся к коммиту реализации.
+
 В ЛР6 роли Image engineer и Runtime security engineer включали сборку образа и настройку ограничений Compose. В ЛР7 роль HTTP smoke engineer охватывает поведение запущенного сервиса со стороны HTTP-клиента.
 
 Контракт API версии 0.3.0. Коммит реализации — [3be9284](https://github.com/ekaterinagolowatenko/T26_MLOps/commit/3be9284aa7378ad1310345fa8a427ea0a287821c). Image ID из ЛР6 — `sha256:6ae39f09bb7aee95e85233eb662980ce7ac0f5cba572af9dca7d17bbdec2ac96`. Живая проверка ЛР7 выполнялась на Windows с Python 3.12 и Uvicorn. Модель обучалась на `tests/fixtures/flights_sample_v1.csv`.
