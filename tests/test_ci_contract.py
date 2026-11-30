@@ -1,0 +1,155 @@
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+WORKFLOW_PATH = ROOT / ".github" / "workflows" / "ci.yml"
+
+
+def load_workflow() -> dict:
+    """Load CI workflow without converting the YAML key 'on' to a boolean."""
+    with WORKFLOW_PATH.open(encoding="utf-8") as file:
+        return yaml.load(file, Loader=yaml.BaseLoader)
+
+
+def normalize_command(command: str) -> str:
+    """Normalize whitespace in multi-line shell commands."""
+    return " ".join(command.split())
+
+
+def find_step(steps: list[dict], name: str) -> dict:
+    """Return a workflow step by its name."""
+    for step in steps:
+        if step.get("name") == name:
+            return step
+
+    raise AssertionError(f"Workflow step not found: {name}")
+
+
+def test_workflow_file_exists():
+    assert WORKFLOW_PATH.is_file()
+
+
+def test_workflow_has_expected_triggers():
+    workflow = load_workflow()
+    events = workflow["on"]
+
+    assert "pull_request" in events
+    assert "workflow_dispatch" in events
+    assert events["push"]["branches"] == ["main"]
+    assert "pull_request_target" not in events
+
+
+def test_workflow_has_read_only_permissions():
+    workflow = load_workflow()
+
+    assert workflow["permissions"] == {"contents": "read"}
+
+
+def test_workflow_has_concurrency_control():
+    workflow = load_workflow()
+    concurrency = workflow["concurrency"]
+
+    assert concurrency["group"] == "${{ github.workflow }}-${{ github.ref }}"
+    assert concurrency["cancel-in-progress"] == "true"
+
+
+def test_checkout_steps_do_not_persist_credentials():
+    workflow = load_workflow()
+
+    checkout_steps = [
+        step
+        for job in workflow["jobs"].values()
+        for step in job["steps"]
+        if step.get("uses", "").startswith("actions/checkout@")
+    ]
+
+    assert len(checkout_steps) == 2
+
+    for step in checkout_steps:
+        assert step["with"]["persist-credentials"] == "false"
+
+
+def test_workflow_has_expected_jobs():
+    workflow = load_workflow()
+    jobs = workflow["jobs"]
+
+    assert "quality" in jobs
+    assert "container" in jobs
+    assert jobs["container"]["needs"] == "quality"
+
+
+def test_quality_steps_run_in_expected_order():
+    workflow = load_workflow()
+    steps = workflow["jobs"]["quality"]["steps"]
+
+    expected_names = [
+        "Install dependencies",
+        "Lint",
+        "Check formatting",
+        "Validate data contract",
+        "Run tests",
+        "Export OpenAPI",
+        "Smoke training",
+        "Upload diagnostics",
+    ]
+
+    actual_names = [step.get("name") for step in steps if step.get("name") in expected_names]
+
+    assert actual_names == expected_names
+
+
+def test_quality_job_runs_lint_and_format_checks():
+    workflow = load_workflow()
+    steps = workflow["jobs"]["quality"]["steps"]
+
+    lint = find_step(steps, "Lint")
+    formatting = find_step(steps, "Check formatting")
+
+    assert normalize_command(lint["run"]) == "python -m ruff check ."
+    assert normalize_command(formatting["run"]) == ("python -m ruff format --check .")
+
+
+def test_quality_job_runs_pytest_with_junit_report():
+    workflow = load_workflow()
+    steps = workflow["jobs"]["quality"]["steps"]
+
+    pytest_step = find_step(steps, "Run tests")
+    command = normalize_command(pytest_step["run"])
+
+    assert "python -m pytest -q" in command
+    assert "--junitxml=reports/tests/ci.xml" in command
+
+
+def test_diagnostics_are_uploaded_even_after_failure():
+    workflow = load_workflow()
+    steps = workflow["jobs"]["quality"]["steps"]
+
+    upload = find_step(steps, "Upload diagnostics")
+
+    assert upload["if"] == "always()"
+    assert upload["uses"].startswith("actions/upload-artifact@")
+
+    artifact = upload["with"]
+
+    assert "github.run_id" in artifact["name"]
+    assert "github.run_attempt" in artifact["name"]
+    assert artifact["retention-days"] == "14"
+    assert artifact["if-no-files-found"] == "warn"
+
+    paths = artifact["path"]
+
+    assert "reports/validation/ci.json" in paths
+    assert "reports/tests/ci.xml" in paths
+    assert "reports/openapi/ci-openapi.json" in paths
+
+
+def test_container_job_builds_immutable_image():
+    workflow = load_workflow()
+    steps = workflow["jobs"]["container"]["steps"]
+
+    build_step = find_step(steps, "Build immutable image tag")
+    command = normalize_command(build_step["run"])
+
+    assert command == "docker build --tag mlops-flight-delay:${{ github.sha }} ."
+    assert "latest" not in command
