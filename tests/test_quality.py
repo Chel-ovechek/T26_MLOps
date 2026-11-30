@@ -11,8 +11,10 @@ def test_ping_returns_clean_nonempty_string():
     assert result != ""
     assert result == result.strip()
 
+
 def test_version_follows_semver_format():
     assert re.fullmatch(r"\d+\.\d+\.\d+", __version__)
+
 
 def test_version_matches_pyproject():
     pyproject = Path(__file__).resolve().parents[1] / "pyproject.toml"

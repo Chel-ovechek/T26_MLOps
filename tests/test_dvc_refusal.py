@@ -10,14 +10,14 @@ import pytest
 # Пропускаем тест в CI, если DVC не установлен
 pytestmark = pytest.mark.skipif(
     importlib.util.find_spec("dvc") is None,
-    reason="DVC is not installed, skipping DVC refusal test"
+    reason="DVC is not installed, skipping DVC refusal test",
 )
 
 
 def test_dvc_status_detects_modification(tmp_path: Path):
     """
     Сценарий: файл изменён вручную без dvc add.
-    Ожидание: 
+    Ожидание:
       - dvc status --quiet возвращает код 1
       - обычный dvc status содержит слово 'modified'
     """

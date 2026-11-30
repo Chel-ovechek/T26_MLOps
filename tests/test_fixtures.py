@@ -33,11 +33,7 @@ def test_changing_valid_frame_does_not_touch_reference_csv(
     assert pd.read_csv(REFERENCE_CSV).loc[0, "DepHour"] != 99
 
 
-def test_trained_model_path_gives_loadable_bundle(
-    trained_model_path: Path, tmp_path: Path
-) -> None:
+def test_trained_model_path_gives_loadable_bundle(trained_model_path: Path, tmp_path: Path) -> None:
     bundle = load_bundle(trained_model_path)
     assert bundle["features"] == ["DepHour", "IsWeekend"]
-    assert (
-        trained_model_path.parent == tmp_path
-    ), "Модель должна лежать только в tmp_path"
+    assert trained_model_path.parent == tmp_path, "Модель должна лежать только в tmp_path"

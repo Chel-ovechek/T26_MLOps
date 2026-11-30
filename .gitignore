@@ -42,3 +42,7 @@ reports/*
 !reports/openapi/
 !reports/api/
 !reports/tests/
+
+# Generated CI diagnostics
+/reports/openapi/ci-openapi.json
+/reports/tests/ci.xml
