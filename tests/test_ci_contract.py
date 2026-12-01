@@ -99,6 +99,53 @@ def test_quality_steps_run_in_expected_order():
     assert actual_names == expected_names
 
 
+def test_install_dependencies_runs_required_command():
+    workflow = load_workflow()
+    steps = workflow["jobs"]["quality"]["steps"]
+
+    install = find_step(steps, "Install dependencies")
+
+    assert normalize_command(install["run"]) == ('python -m pip install -e ".[dev,tracking]"')
+
+
+def test_validate_data_contract_runs_required_command():
+    workflow = load_workflow()
+    steps = workflow["jobs"]["quality"]["steps"]
+
+    validate = find_step(steps, "Validate data contract")
+
+    assert normalize_command(validate["run"]) == (
+        "python -m mlops_team1.validate_data "
+        "--data tests/fixtures/flights_sample_v1.csv "
+        "--contract data/contract.json "
+        "--report reports/validation/ci.json"
+    )
+
+
+def test_export_openapi_runs_required_command():
+    workflow = load_workflow()
+    steps = workflow["jobs"]["quality"]["steps"]
+
+    export = find_step(steps, "Export OpenAPI")
+
+    assert normalize_command(export["run"]) == (
+        "python scripts/export_openapi.py --output reports/openapi/ci-openapi.json"
+    )
+
+
+def test_smoke_training_runs_required_command():
+    workflow = load_workflow()
+    steps = workflow["jobs"]["quality"]["steps"]
+
+    smoke = find_step(steps, "Smoke training")
+
+    assert normalize_command(smoke["run"]) == (
+        "python -m mlops_team1.train "
+        "--data tests/fixtures/flights_sample_v1.csv "
+        '--model "$RUNNER_TEMP/ci-smoke.joblib"'
+    )
+
+
 def test_quality_job_runs_lint_and_format_checks():
     workflow = load_workflow()
     steps = workflow["jobs"]["quality"]["steps"]
@@ -138,7 +185,6 @@ def test_diagnostics_are_uploaded_even_after_failure():
     assert artifact["if-no-files-found"] == "warn"
 
     paths = artifact["path"]
-
     assert "reports/validation/ci.json" in paths
     assert "reports/tests/ci.xml" in paths
     assert "reports/openapi/ci-openapi.json" in paths
