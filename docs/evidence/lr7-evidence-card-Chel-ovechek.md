@@ -14,6 +14,7 @@
 - **Git-тег:** `lr7-v1` (аннотированный)
 - **Итоговый commit:** `7be03b281176f5a3f881d0ac33499da458df2efa`
 - **Основа моей работы:** `b42c616` («fix: контракт API 0.3.0 (ЛР7)», PR-A Станислава, слит в `main`).
+- **Образ командной приёмки ЛР7:** `mlops-flight-delay:lr7-a9ce193`, Image ID `sha256:420f22ef21a9261d1069cf2863b1618edabcabe135d7cb6eb70612708cb5d38a`. [Приёмка в PR #111](https://github.com/GundosCore/T26_MLOps/pull/111)
 
 Мой коммит `692fb68` входит в историю тега `lr7-v1` (проверено `git merge-base --is-ancestor`), файлы `tests/test_api_contract.py` и `tests/test_openapi_contract.py` присутствуют в дереве тега.
 
