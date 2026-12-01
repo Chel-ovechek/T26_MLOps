@@ -84,21 +84,70 @@ CI: [зелёный запуск в форке](https://github.com/Chel-ovechek/
 
 ## 7. Defect injection: удалён request ID из header
 
-**Дефект:** в middleware `src/mlops_team1/api.py` временно удалена строка `response.headers["X-Request-ID"] = request_id` (строка 137). Остальная логика (разбор и генерация ID, запись в `request.state`) оставлена, поэтому тело ответа сохраняло `request_id`, пропадал только заголовок.
+**Дефект:** в middleware `src/mlops_team1/api.py` временно удалена строка:
 
-**Запуск:** `python -m pytest -q tests/test_api_contract.py -k "request_id"`
+```python
+response.headers["X-Request-ID"] = request_id
+```
 
-**Результат:** 16 failed, 38 deselected. Все 16 падений с одной причиной: `KeyError: 'X-Request-ID'`; в ответах оставались только заголовки `content-length` и `content-type`. Упали все группы проверок заголовка:
+(строка 137 в проверяемой версии файла).
 
-- эхо заголовка для 7 endpoint (`/predict` 200 и 422, `/healthz`, `/readyz`, `/metrics`, `/openapi.json`, 404);
-- совпадение заголовка и тела для 200 и 422;
-- генерация уникального UUID;
-- замена небезопасных ID (6 вариантов);
-- сохранение ID максимальной длины.
+Остальная логика обработки request ID была сохранена: разбор входного ID, генерация UUID при необходимости и запись ID в `request.state`. Поэтому тело ответа продолжало содержать `request_id`, но response header `X-Request-ID` отсутствовал.
 
-Фильтр `-k "request_id"` отобрал 16 из 54 тестов. Часть остальных тестов (например, ошибки маршрутизации и формат 503) тоже читает заголовок, но под фильтр по имени не попала. Полный прогон файла с дефектом я не запускал.
+**Запуск проверки:**
 
-**Возврат кода:** перед внесением дефекта сделана резервная копия `api.py` вне репозитория, SHA-256 `F223BF24A132DD2433C62C4804975F55AC88C96F231650FE7412B1984A70DFC6`. После проверки файл восстановлен из копии, хеш совпал с исходным, `git status` и `git diff --stat` пусты. В коммит `692fb68` и в PR дефект не попал, `api.py` в diff отсутствует.
+```powershell
+python -m pytest -q tests/test_api_contract.py::test_request_id_is_echoed_in_header[unknown-404]
+```
+
+**Результат:** `1 failed`. Тест завершился ошибкой `KeyError: 'X-Request-ID'` при обращении к отсутствующему заголовку ответа.
+
+### Конкретный пример обнаружения дефекта
+
+- **Полный pytest node ID:** `tests/test_api_contract.py::test_request_id_is_echoed_in_header[unknown-404]`
+- **HTTP-запрос:** `GET /no-such-endpoint`
+- **HTTP-статус ответа:** `404`
+- **Отправленный request ID:** `student-case-1`
+- **Отсутствующий response header:** `X-Request-ID`
+- **Ошибка теста:** `KeyError: 'X-Request-ID'`
+
+Проверка была выполнена при временно удалённой строке middleware. В выводе pytest зафиксировано, что ответ содержал только `content-length` и `content-type`, а обращение к `response.headers["X-Request-ID"]` вызвало `KeyError`.
+
+Дополнительно выполнен запуск группы тестов:
+
+```powershell
+python -m pytest -q tests/test_api_contract.py -k "request_id"
+```
+
+**Результат:** `16 failed, 38 deselected`. Все 16 падений имели одну причину — отсутствие заголовка `X-Request-ID`.
+
+Фильтр отобрал 16 из 54 тестов. Упали проверки эхо заголовка для endpoint `/predict` (200 и 422), `/healthz`, `/readyz`, `/metrics`, `/openapi.json`, 404, а также проверки совпадения ID в заголовке и теле, генерации UUID, замены небезопасных ID и максимальной длины ID.
+
+Полный прогон файла с дефектом не выполнялся.
+
+### Восстановление исходного кода
+
+Перед внесением дефекта была создана резервная копия `api.py` вне репозитория.
+
+SHA-256 исходного файла:
+
+`F223BF24A132DD2433C62C4804975F55AC88C96F231650FE7412B1984A70DFC6`
+
+После эксперимента файл восстановлен из резервной копии. SHA-256 восстановленного файла совпал с исходным:
+
+`F223BF24A132DD2433C62C4804975F55AC88C96F231650FE7412B1984A70DFC6`
+
+Результат проверки восстановления: `Restoration verified: True`.
+
+После восстановления отдельно проверено поведение API:
+
+- HTTP-статус: `404`;
+- отправленный `X-Request-ID`: `student-case-1`;
+- полученный `X-Request-ID`: `student-case-1`.
+
+`git status --short` и `git diff -- src/mlops_team1/api.py` не показали изменений.
+
+Таким образом, дефект был временным, обнаружен контрактным тестом и не попал в коммит `692fb68` или PR #103.
 
 ## 8. Инженерные решения и выявленные риски
 
@@ -120,14 +169,30 @@ python -c "import json; from pathlib import Path; from mlops_team1.api import cr
 
 **Инцидент при внесении дефекта.** Первая попытка удалить строку через PowerShell (`Get-Content` + `Set-Content -Encoding utf8`) повредила `api.py`: кириллица превратилась в нечитаемые символы, а одна строка склеилась. Это обнаружено по `git diff` до запуска тестов. Файл восстановлен из резервной копии (хеш совпал с оригиналом). Вторая попытка, однострочная команда Python, не запустилась из-за разбора кавычек PowerShell и файл не изменила. Третья попытка, скрипт Python через here-string, изменила только одну строку (`git diff` показал единственное удаление). Вывод: временный дефект вносить скриптом, который правит файл как байты, и всегда проверять `git diff` до запуска тестов.
 
-**Воспроизведение:**
+### Воспроизведение проверок на личном коммите
+
+Для воспроизведения результата полного набора тестов `223 passed, 1 skipped` необходимо использовать коммит `692fb68953651d835894becd8167795c619d9467`, в котором зафиксированы два новых тестовых файла.
 
 ```powershell
-python -m ruff check .
-python -m pytest -q
+git switch test/issue-98-api-contract
+git checkout 692fb68953651d835894becd8167795c619d9467
+
+.\.venv\Scripts\python.exe -m ruff check .
+.\.venv\Scripts\python.exe -m pytest -q
 ```
 
-Ожидается `All checks passed!` и `223 passed, 1 skipped`.
+Ожидаемый результат:
+
+- Ruff: `All checks passed!`
+- pytest: `223 passed, 1 skipped`
+
+После воспроизведения вернуться на ветку:
+
+```powershell
+git switch test/issue-98-api-contract
+```
+
+Проверки выполняются на личном коммите, содержащем добавленные контрактные тесты API и OpenAPI.
 
 ## 10. Использование ИИ
 
