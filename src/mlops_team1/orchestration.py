@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+from math import isfinite
 from pathlib import Path
 
 from prefect import flow, get_run_logger, task
@@ -83,15 +84,21 @@ def flight_delay_training(
     threshold: float = 0.5,
     minimum_roc_auc: float = 0.5,
 ) -> dict:
+    if not isfinite(minimum_roc_auc):
+        raise ValueError("minimum_roc_auc must be finite")
+
     outputs = [run_dir / name for name in RUN_OUTPUTS]
     inputs = {path.resolve() for path in (data, contract)}
     model_target = model.resolve()
     if model_target in inputs or any(path.resolve() in inputs | {model_target} for path in outputs):
         raise ValueError("Input, model and run artifact paths must be distinct")
 
-    run_dir.mkdir(parents=True, exist_ok=True)
-    for path in outputs:
-        path.unlink(missing_ok=True)
+    try:
+        run_dir.mkdir(parents=True)
+    except FileExistsError as exc:
+        raise FileExistsError(
+            f"Run directory already exists: {run_dir}. Choose a new --run-dir."
+        ) from exc
 
     get_run_logger().info("Flow run ID %s; reports in %s", flow_run.id, run_dir)
     validation_report = validate(data, contract, run_dir)
@@ -139,14 +146,17 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Run the Prefect flight delay training flow")
     parser.add_argument("--data", type=Path, required=True)
     parser.add_argument("--contract", type=Path, required=True)
-    parser.add_argument("--run-dir", type=Path, required=True)
-    parser.add_argument("--model", type=Path, required=True)
+    parser.add_argument("--run-dir", type=Path, required=True, help="New run directory")
+    parser.add_argument("--model", type=Path, required=True, help="New model file path")
     parser.add_argument("--n-estimators", type=int, default=80)
     parser.add_argument("--max-depth", type=int, default=4)
     parser.add_argument("--random-state", type=int, default=42)
     parser.add_argument("--threshold", type=float, default=0.5)
     parser.add_argument("--minimum-roc-auc", type=float, default=0.5)
-    flight_delay_training(**vars(parser.parse_args()))
+    args = parser.parse_args()
+    if not isfinite(args.minimum_roc_auc):
+        parser.error("--minimum-roc-auc must be finite")
+    flight_delay_training(**vars(args))
 
 
 if __name__ == "__main__":

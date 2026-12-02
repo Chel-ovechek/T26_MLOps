@@ -34,3 +34,24 @@ def test_train_stage_leaves_no_training_report_when_model_path_is_blocked(tmp_pa
         )
 
     assert not (tmp_path / "03-training.json").exists()
+
+
+@pytest.mark.parametrize("existing_name", ["model.joblib", ".model.joblib.lock"])
+def test_train_stage_keeps_existing_model_or_reservation(tmp_path, existing_name):
+    model_path = tmp_path / "model.joblib"
+    existing_path = tmp_path / existing_name
+    existing_path.write_bytes(b"previous run")
+    run_dir = tmp_path / "new-run"
+
+    with pytest.raises(FileExistsError, match="Choose a new --model"):
+        train_stage(
+            SMOKE_DATA,
+            model_path,
+            run_dir,
+            n_estimators=80,
+            max_depth=4,
+            random_state=42,
+        )
+
+    assert existing_path.read_bytes() == b"previous run"
+    assert sorted(path.name for path in tmp_path.iterdir()) == [existing_name]

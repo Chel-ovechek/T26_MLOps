@@ -22,10 +22,23 @@ def train_stage(
         "random_state": random_state,
     }
     model_path.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=model_path.parent) as temp_dir:
-        temp_model = Path(temp_dir) / model_path.name
-        validation_auc = train_model(prepared_path, temp_model, **parameters)
-        temp_model.replace(model_path)
+    lock_path = model_path.with_name(f".{model_path.name}.lock")
+    try:
+        lock_path.touch(exist_ok=False)
+    except FileExistsError as exc:
+        raise FileExistsError(
+            f"Model path is reserved: {model_path}. Choose a new --model."
+        ) from exc
+
+    try:
+        if model_path.exists() or model_path.is_symlink():
+            raise FileExistsError(f"Model path already exists: {model_path}. Choose a new --model.")
+        with TemporaryDirectory(dir=model_path.parent) as temp_dir:
+            temp_model = Path(temp_dir) / model_path.name
+            validation_auc = train_model(prepared_path, temp_model, **parameters)
+            temp_model.replace(model_path)
+    finally:
+        lock_path.unlink()
 
     report = {
         "model_path": model_path.as_posix(),

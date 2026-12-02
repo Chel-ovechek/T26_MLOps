@@ -24,6 +24,7 @@ LAYER_BY_FILE = {
     "test_evaluation_stage": "evaluation",
     "test_validation_stage": "data",
     "test_prefect_retry": "pipeline",
+    "test_orchestration_inputs": "pipeline",
     "test_model_bundle": "model",
     "test_model_io": "api",
     "test_api": "api",
