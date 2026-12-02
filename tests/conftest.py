@@ -33,6 +33,7 @@ LAYER_BY_FILE = {
     "test_dvc_refusal": "pipeline",
     "test_pipeline_smoke": "pipeline",
     "test_smoke": "project",
+    "test_ci_contract": "project",
     "test_quality": "project",
     "test_fixtures": "project",
     "test_layers": "project",
