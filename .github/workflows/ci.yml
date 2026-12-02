@@ -80,3 +80,6 @@ jobs:
 
       - name: Build immutable image tag
         run: docker build --tag mlops-flight-delay:${{ github.sha }} .
+
+      - name: Inspect built image
+        run: docker image inspect --format '{{.Id}}' mlops-flight-delay:${{ github.sha }}
