@@ -229,6 +229,10 @@ docker compose down
 
 В HTTP-отчёте ожидаются `valid` (200), `hour_out_of_range` (422), `unknown_field` (422) и `wrong_type` (422). Swagger UI доступен на `/docs` во время работы сервиса. [Сохранённая схема](reports/openapi/lr7-openapi.json) автоматически сверяется с кодом. [HTTP-отчёт](reports/api/lr7-contract-smoke.json) создаёт smoke-скрипт. Проверки и ограничения описаны в [таблице рисков](docs/api/lr7-risk-table.md), последствия для клиентов — в [таблице совместимости](docs/api/lr7-compatibility.md).
 
+## Непрерывная интеграция и quality gates (ЛР8)
+
+Проверки `quality` и `container` обязательны для `main`. Ссылки на запуски, артефакты и сценарии отказа собраны в [отчёте приёмки ЛР8](docs/ci/lr8-acceptance.md).
+
 ## Структура
 
 - `src/mlops_team1/` — код проекта
