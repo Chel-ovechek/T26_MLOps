@@ -91,6 +91,7 @@ def test_quality_steps_run_in_expected_order():
         "Run tests",
         "Export OpenAPI",
         "Smoke training",
+        "Smoke Prefect flow",
         "Upload diagnostics",
     ]
 
@@ -105,7 +106,9 @@ def test_install_dependencies_runs_required_command():
 
     install = find_step(steps, "Install dependencies")
 
-    assert normalize_command(install["run"]) == ('python -m pip install -e ".[dev,tracking]"')
+    assert normalize_command(install["run"]) == (
+        'python -m pip install -e ".[dev,tracking,orchestration]"'
+    )
 
 
 def test_validate_data_contract_runs_required_command():
@@ -144,6 +147,20 @@ def test_smoke_training_runs_required_command():
         "--data tests/fixtures/flights_sample_v1.csv "
         '--model "$RUNNER_TEMP/ci-smoke.joblib"'
     )
+
+
+def test_smoke_prefect_flow_uses_the_local_api_and_versioned_fixture():
+    workflow = load_workflow()
+    steps = workflow["jobs"]["quality"]["steps"]
+    smoke = find_step(steps, "Smoke Prefect flow")
+    command = normalize_command(smoke["run"])
+
+    assert smoke["env"]["PREFECT_SERVER_EPHEMERAL_ENABLED"] == "true"
+    assert command.startswith("python -m mlops_team1.orchestration ")
+    assert "--data tests/fixtures/flights_lr9_smoke.csv" in command
+    assert "--contract data/contract.json" in command
+    assert "--run-dir reports/prefect/ci" in command
+    assert "--minimum-roc-auc 0.5" in command
 
 
 def test_quality_job_runs_lint_and_format_checks():
@@ -188,6 +205,7 @@ def test_diagnostics_are_uploaded_even_after_failure():
     assert "reports/validation/ci.json" in paths
     assert "reports/tests/ci.xml" in paths
     assert "reports/openapi/ci-openapi.json" in paths
+    assert "reports/prefect/ci/*.json" in paths
 
 
 def test_container_job_builds_immutable_image():
