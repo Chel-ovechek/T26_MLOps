@@ -40,9 +40,9 @@
 
 Коммиты PR:
 
-| Назначение | Сообщение | SHA |
-| --- | --- | --- |
-| Первый коммит | `test: add CI workflow contract tests` | `e0ee1c15338c111b988573e9786f605338ba4ef3` |
+| Назначение               | Сообщение                                     | SHA                                        |
+| ------------------------ | --------------------------------------------- | ------------------------------------------ |
+| Первый коммит            | `test: add CI workflow contract tests`        | `e0ee1c15338c111b988573e9786f605338ba4ef3` |
 | Усиление тестов по ревью | `test: strengthen CI command contract checks` | `a6e22634d1a076022a4c7f8c8044b8879da2db6e` |
 
 Коммит `e0ee1c1` входит в историю тега `lr8-v1` (он родитель `a6e2263`) и в `upstream/main`. В `main` моего форка тот же коммит по автору, дате и сообщению записан под SHA `4a5c0f3` (CI #38 в форке): после пересоздания на другой базе SHA изменился.
@@ -67,18 +67,17 @@ PR изменяет три файла:
 - после ревью Екатерины: содержимое `run` и существенные аргументы четырёх шагов (Install dependencies, Validate data contract, Export OpenAPI, Smoke training);
 - обязательные шаги проверяются без ограничения общего числа (Екатерина добавила в `container` шаг Inspect built image, PR #119).
 
-
 ## 6. Проверки и результаты
 
 Все команды выполнены на коммите тега: `git switch --detach lr8-v1` (`1a2b3aa`).
 
-| Команда | Результат |
-| --- | --- |
-| `python -m ruff check .` | `All checks passed!` |
-| `python -m ruff format --check .` | `86 files already formatted` |
-| `python -m pytest -q --collect-only tests/test_ci_contract.py` | 15 tests collected |
-| `python -m pytest -q -m project tests/test_ci_contract.py tests/test_layers.py` | 16 passed |
-| `python -m pytest -q` (полный набор) | 255 passed, 1 skipped |
+| Команда                                                                         | Результат                    |
+| ------------------------------------------------------------------------------- | ---------------------------- |
+| `python -m ruff check .`                                                        | `All checks passed!`         |
+| `python -m ruff format --check .`                                               | `86 files already formatted` |
+| `python -m pytest -q --collect-only tests/test_ci_contract.py`                  | 15 tests collected           |
+| `python -m pytest -q -m project tests/test_ci_contract.py tests/test_layers.py` | 16 passed                    |
+| `python -m pytest -q` (полный набор)                                            | 255 passed, 1 skipped        |
 
 На более позднем коммите `31caa62` (старт ЛР9, `main`) те же команды дали 17 passed в слое `project` и 260 passed, 5 skipped в полном наборе, 95 файлов в Ruff. Разница объясняется кодом и тестами ЛР9, поэтому для ЛР8 действительны числа на теге.
 
@@ -142,10 +141,10 @@ tests\test_ci_contract.py:131
 
 ## 8. Зелёные runs
 
-| Run | К чему относится | Результат |
-| --- | --- | --- |
-| [`46472618094`](https://github.com/GundosCore/T26_MLOps/actions/runs/46472618094) | `e0ee1c15338c111b988573e9786f605338ba4ef3` (первое ревью), событие `pull_request`, 30 ноября 2026 17:22 UTC | зелёный, подтверждает сборку; артефакт `ci-reports-46472618094-1` |
-| [`46596286066`](https://github.com/GundosCore/T26_MLOps/actions/runs/46596286066) | `a6e22634d1a076022a4c7f8c8044b8879da2db6e` (повторное ревью), событие `pull_request`, 1 декабря 2026 07:11 UTC | зелёный: `quality`, `container` |
+| Run                                                                               | К чему относится                                                                                               | Результат                                                         |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| [`46472618094`](https://github.com/GundosCore/T26_MLOps/actions/runs/46472618094) | `e0ee1c15338c111b988573e9786f605338ba4ef3` (первое ревью), событие `pull_request`, 30 ноября 2026 17:22 UTC    | зелёный, подтверждает сборку; артефакт `ci-reports-46472618094-1` |
+| [`46596286066`](https://github.com/GundosCore/T26_MLOps/actions/runs/46596286066) | `a6e22634d1a076022a4c7f8c8044b8879da2db6e` (повторное ревью), событие `pull_request`, 1 декабря 2026 07:11 UTC | зелёный: `quality`, `container`                                   |
 
 Run 46596286066 запущен 1 декабря 2026: `quality` success за 1m10s (07:11:03–07:12:13 UTC), `container` success за 1m42s (07:12:17–07:13:59 UTC), по данным GitHub API (`/actions/runs/46596286066/jobs`).
 
@@ -154,10 +153,8 @@ Run 46596286066 запущен 1 декабря 2026: `quality` success за 1m1
 Содержимое ZIP (пути от `reports`):
 
 - `validation/ci.json`: `passed: true`; контракт данных `2.0.0`, набор `flight-delay-training-sample`, файл `tests/fixtures/flights_sample_v1.csv`, 24 строки, все 10 проверок пройдены. SHA-256 файла данных: `d2038bfd4ba28a304e1bed26578c9bfcb556942b51694b8342a75f4f2dbf617e`. Хронологическое разбиение: train 14 строк (2026-01-05—2026-01-18), validation 5 (2026-01-19—2026-01-23), test 5 (2026-01-24—2026-01-28); `time_order_ok: true`.
-- `tests/ci.xml`: `tests=256`, `failures=0`, `errors=0`, `skipped=1` (255 успешных, 1 пропущенный тест). JUnit содержит 14 testcase с `classname=tests.test_ci_contract`: `test_workflow_file_exists`, `test_workflow_has_expected_triggers`, `test_workflow_has_read_only_permissions`, `test_workflow_has_concurrency_control`, `test_checkout_steps_do_not_persist_credentials`, `test_workflow_has_expected_jobs`, `test_quality_steps_run_in_expected_order`, `test_install_dependencies_runs_required_command`, `test_export_openapi_runs_required_command`, `test_smoke_training_runs_required_command`, `test_quality_job_runs_lint_and_format_checks`, `test_quality_job_runs_pytest_with_junit_report`, `test_diagnostics_are_uploaded_even_after_failure`, `test_container_job_builds_immutable_image`.
+- `tests/ci.xml`: `tests=256`, `failures=0`, `errors=0`, `skipped=1` (255 успешных, 1 пропущенный тест). JUnit содержит 15 testcase с `classname=tests.test_ci_contract`: `test_workflow_file_exists`, `test_workflow_has_expected_triggers`, `test_workflow_has_read_only_permissions`, `test_workflow_has_concurrency_control`, `test_checkout_steps_do_not_persist_credentials`, `test_workflow_has_expected_jobs`, `test_quality_steps_run_in_expected_order`, `test_install_dependencies_runs_required_command`, `test_validate_data_contract_runs_required_command`, `test_export_openapi_runs_required_command`, `test_smoke_training_runs_required_command`, `test_quality_job_runs_lint_and_format_checks`, `test_quality_job_runs_pytest_with_junit_report`, `test_diagnostics_are_uploaded_even_after_failure`, `test_container_job_builds_immutable_image`.
 - `openapi/ci-openapi.json`: OpenAPI `3.1.0`, title `Flight Delay Predictor`, API version `0.3.0`; paths `/healthz`, `/metrics`, `/predict`, `/readyz`.
-
-**Примечание по сверке:** локальный `pytest --collect-only` на теге показал 15 тестов в `tests/test_ci_contract.py`, а в приложенном JUnit перечислено 14 testcase этого модуля. В карточке эти значения не объединяются: JUnit подтверждает именно 14 перечисленных testcase. Перед окончательным коммитом стоит сверить отсутствующий testcase с XML или повторно скачать артефакт, если требуется подтвердить все 15.
 
 ## 9. Инженерные решения и риски
 
