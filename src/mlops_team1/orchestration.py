@@ -9,7 +9,7 @@ from prefect.cache_policies import NO_CACHE
 from prefect.runtime import flow_run
 
 from mlops_team1.stages.evaluation import evaluate_stage
-from mlops_team1.stages.preprocessing import preprocess_stage
+from mlops_team1.stages.preprocessing import TransientPreprocessingError, preprocess_stage
 from mlops_team1.stages.reports import write_report
 from mlops_team1.stages.training import train_stage
 from mlops_team1.stages.validation import validate_stage
@@ -24,6 +24,13 @@ RUN_OUTPUTS = (
 )
 
 
+def _retry_only_transient_preprocessing(task, task_run, state) -> bool:
+    if state is None:
+        return False
+    exc = state.result(raise_on_failure=False)
+    return isinstance(exc, TransientPreprocessingError)
+
+
 @task(retries=0, cache_policy=NO_CACHE)
 def validate(data: Path, contract: Path, run_dir: Path) -> dict:
     report = validate_stage(data, contract, run_dir)
@@ -31,9 +38,23 @@ def validate(data: Path, contract: Path, run_dir: Path) -> dict:
     return report
 
 
-@task(retries=0, cache_policy=NO_CACHE)
-def preprocess(data: Path, run_dir: Path) -> dict:
-    report = preprocess_stage(data, run_dir)
+@task(
+    retries=2,
+    retry_delay_seconds=0.1,
+    retry_condition_fn=_retry_only_transient_preprocessing,
+    cache_policy=NO_CACHE,
+)
+def preprocess(
+    data: Path,
+    run_dir: Path,
+    *,
+    simulate_transient_failure: bool = False,
+) -> dict:
+    report = preprocess_stage(
+        data,
+        run_dir,
+        simulate_transient_failure=simulate_transient_failure,
+    )
     get_run_logger().info("Prepared %s rows, SHA-256 %s", report["rows"], report["sha256"])
     return report
 
@@ -83,6 +104,7 @@ def flight_delay_training(
     random_state: int = 42,
     threshold: float = 0.5,
     minimum_roc_auc: float = 0.5,
+    simulate_transient_failure: bool = False,
 ) -> dict:
     if not isfinite(minimum_roc_auc):
         raise ValueError("minimum_roc_auc must be finite")
@@ -102,7 +124,11 @@ def flight_delay_training(
 
     get_run_logger().info("Flow run ID %s; reports in %s", flow_run.id, run_dir)
     validation_report = validate(data, contract, run_dir)
-    preprocessing_report = preprocess(data, run_dir)
+    preprocessing_report = preprocess(
+        data,
+        run_dir,
+        simulate_transient_failure=simulate_transient_failure,
+    )
     prepared_path = Path(preprocessing_report["data_path"])
     training_report = train(
         prepared_path,
@@ -153,6 +179,12 @@ def main() -> None:
     parser.add_argument("--random-state", type=int, default=42)
     parser.add_argument("--threshold", type=float, default=0.5)
     parser.add_argument("--minimum-roc-auc", type=float, default=0.5)
+    parser.add_argument(
+        "--simulate-transient-failure",
+        action="store_true",
+        default=False,
+        help="Simulate a transient I/O error on the first preprocessing attempt",
+    )
     args = parser.parse_args()
     if not isfinite(args.minimum_roc_auc):
         parser.error("--minimum-roc-auc must be finite")
