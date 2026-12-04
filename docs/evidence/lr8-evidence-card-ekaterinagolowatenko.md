@@ -6,7 +6,7 @@
 
 В ЛР7 проверяла HTTP-контракт и экспорт OpenAPI. Роль в ЛР8 — проверка происхождения Docker-образа. Критерий приёмки: по журналу CI можно связать checkout, полный тег собранного образа и результат inspect. В job `container` добавлен шаг `Inspect built image`. [Задача #115](https://github.com/GundosCore/T26_MLOps/issues/115) · [PR #119](https://github.com/GundosCore/T26_MLOps/pull/119)
 
-База — `ef65162434db8a596a51bed177b0f529308b5f82`. Проверенный личный HEAD — `7ed9cddcb257ebe89a46659d9e85ee805a895d72`. Итоговую командную версию фиксирует тимлид после интеграции.
+База — `ef65162434db8a596a51bed177b0f529308b5f82`. Проверенный личный HEAD — `7ed9cddcb257ebe89a46659d9e85ee805a895d72`. Итоговая командная версия — тег `lr8-v1`, коммит `1a2b3aae5aa6a1cbc9759f0e8aaa71be14fefd39`. [Командный отчёт приёмки](https://github.com/GundosCore/T26_MLOps/blob/lr8-v1/docs/ci/lr8-acceptance.md)
 
 ## Контролируемый отказ
 
