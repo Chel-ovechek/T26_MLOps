@@ -11,5 +11,10 @@ def validate_stage(data_path: Path, contract_path: Path, run_dir: Path) -> dict:
     report_path = run_dir / "01-validation.json"
     write_report(report_path, report)
     if not report["passed"]:
-        raise ContractError(f"Data contract failed. See {report_path}")
+        failed = "; ".join(
+            f"{check['name']}: {check['details']}"
+            for check in report["checks"]
+            if not check["passed"]
+        )
+        raise ContractError(f"Data contract failed ({failed}). See {report_path}")
     return report
