@@ -92,6 +92,7 @@ def test_quality_steps_run_in_expected_order():
         "Export OpenAPI",
         "Smoke training",
         "Smoke Prefect flow",
+        "Registry smoke",
         "Upload diagnostics",
     ]
 
@@ -206,6 +207,19 @@ def test_diagnostics_are_uploaded_even_after_failure():
     assert "reports/tests/ci.xml" in paths
     assert "reports/openapi/ci-openapi.json" in paths
     assert "reports/prefect/ci/*.json" in paths
+    assert "reports/registry/*.json" in paths
+
+
+def test_registry_smoke_runs_selected_integration_tests():
+    workflow = load_workflow()
+    steps = workflow["jobs"]["quality"]["steps"]
+
+    smoke = find_step(steps, "Registry smoke")
+
+    assert normalize_command(smoke["run"]) == (
+        "python -m pytest -q tests/test_registry_integration.py"
+    )
+    assert smoke["env"]["REGISTRY_SMOKE_REPORT_DIR"] == "reports/registry"
 
 
 def test_container_job_builds_immutable_image():
