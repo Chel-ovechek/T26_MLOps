@@ -43,6 +43,10 @@ def test_required_fields_present():
     json.dumps(m)
 
 
+def test_manifest_is_strict_json():
+    json.dumps(make(), allow_nan=False)
+
+
 def test_first_release_previous_is_null():
     assert make(previous_champion_version=None)["previous_champion_version"] is None
 
@@ -71,7 +75,12 @@ def test_rollback_without_reason_rejected():
 
 def test_secret_like_keys_not_copied():
     m = make(
-        quality_gate={"passed": True, "minimum_roc_auc": 0.5, "token": "x"},
+        quality_gate={
+            "passed": True,
+            "minimum_roc_auc": 0.5,
+            "roc_auc": 0.9,
+            "token": "x",
+        },
         decision={"status": "approved", "approved_by": "r", "api_key": "y"},
     )
     text = json.dumps(m).lower()
@@ -80,13 +89,13 @@ def test_secret_like_keys_not_copied():
     assert "password" not in text
 
 
-@pytest.mark.parametrize("commit", ["abc", "B" * 40, "b" * 39])
+@pytest.mark.parametrize("commit", ["abc", "B" * 40, "b" * 39, "b" * 40 + "\n"])
 def test_bad_commit_rejected(commit):
     with pytest.raises(ValueError):
         make(source_commit=commit)
 
 
-@pytest.mark.parametrize("digest", ["a" * 63, "A" * 64, "", None])
+@pytest.mark.parametrize("digest", ["a" * 63, "A" * 64, "", None, "a" * 64 + "\n"])
 def test_bad_data_hash_rejected(digest):
     with pytest.raises(ValueError):
         make(data_sha256=digest)
@@ -101,6 +110,18 @@ def test_version_must_be_string(version):
 def test_failed_quality_gate_rejected():
     with pytest.raises(ValueError):
         make(quality_gate={"passed": False})
+
+
+@pytest.mark.parametrize(
+    "value",
+    [{"token": "x"}, float("nan"), float("inf"), -float("inf"), "0.5", None, True],
+)
+@pytest.mark.parametrize("key", ["minimum_roc_auc", "roc_auc"])
+def test_non_finite_or_non_numeric_metric_rejected(key, value):
+    gate = {"passed": True, "minimum_roc_auc": 0.5, "roc_auc": 0.9}
+    gate[key] = value
+    with pytest.raises(ValueError):
+        make(quality_gate=gate)
 
 
 def test_unknown_status_rejected():

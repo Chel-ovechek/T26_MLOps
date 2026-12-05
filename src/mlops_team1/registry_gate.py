@@ -6,11 +6,26 @@ import math
 import re
 from typing import Any
 
-_GIT_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+_GIT_SHA_RE = re.compile(r"[0-9a-f]{40}")
+_SHA256_RE = re.compile(r"[0-9a-f]{64}")
+SCHEMA_VERSION = "1.0.0"
+_STATUSES = ("approved", "rolled_back")
 
 
 def _is_number(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _finite_number(name: str, value: Any) -> float:
+    if not _is_number(value) or not math.isfinite(value):
+        raise ValueError(f"{name} must be a finite number")
+    return float(value)
+
+
+def _require_str(name: str, value: Any) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{name} must be a non-empty string")
+    return value
 
 
 def evaluate_gate(
@@ -43,7 +58,7 @@ def evaluate_gate(
     elif expected_sha != prepared_sha256:
         errors.append("prepared_sha256 mismatch")
 
-    if not isinstance(source_commit, str) or not _GIT_SHA_RE.match(source_commit):
+    if not isinstance(source_commit, str) or not _GIT_SHA_RE.fullmatch(source_commit):
         errors.append("source_commit must be a full 40-character git SHA")
 
     roc_auc: float | None = None
@@ -65,17 +80,6 @@ def evaluate_gate(
     }
 
 
-SCHEMA_VERSION = "1.0.0"
-_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
-_STATUSES = ("approved", "rolled_back")
-
-
-def _require_str(name: str, value: Any) -> str:
-    if not isinstance(value, str) or not value.strip():
-        raise ValueError(f"{name} must be a non-empty string")
-    return value
-
-
 def build_release_manifest(
     *,
     model_name: str,
@@ -93,14 +97,19 @@ def build_release_manifest(
     _require_str("mlflow_run_id", mlflow_run_id)
     if previous_champion_version is not None:
         _require_str("previous_champion_version", previous_champion_version)
-    if not isinstance(source_commit, str) or not _GIT_SHA_RE.match(source_commit):
+    if not isinstance(source_commit, str) or not _GIT_SHA_RE.fullmatch(source_commit):
         raise ValueError("source_commit must be a full 40-character git SHA")
-    if not isinstance(data_sha256, str) or not _SHA256_RE.match(data_sha256):
+    if not isinstance(data_sha256, str) or not _SHA256_RE.fullmatch(data_sha256):
         raise ValueError("data_sha256 must be a 64-character hex SHA-256")
     if not isinstance(quality_gate, dict) or quality_gate.get("passed") is not True:
         raise ValueError("quality_gate.passed must be true")
     if not isinstance(decision, dict):
         raise TypeError("decision must be an object")
+
+    minimum_roc_auc = _finite_number(
+        "quality_gate.minimum_roc_auc", quality_gate.get("minimum_roc_auc")
+    )
+    roc_auc = _finite_number("quality_gate.roc_auc", quality_gate.get("roc_auc"))
 
     status = decision.get("status")
     if status not in _STATUSES:
@@ -122,8 +131,8 @@ def build_release_manifest(
         "resolved_model_uri": f"models:/{model_name}/{model_version}",
         "quality_gate": {
             "passed": True,
-            "minimum_roc_auc": quality_gate.get("minimum_roc_auc"),
-            "roc_auc": quality_gate.get("roc_auc"),
+            "minimum_roc_auc": minimum_roc_auc,
+            "roc_auc": roc_auc,
         },
         "decision": out_decision,
     }

@@ -54,7 +54,10 @@ def test_summary_without_sha_rejected():
     assert not run(summary)["passed"]
 
 
-@pytest.mark.parametrize("commit", ["abc123", "B" * 40, "b" * 39, "b" * 41, "", None])
+@pytest.mark.parametrize(
+    "commit",
+    ["abc123", "B" * 40, "b" * 39, "b" * 41, "", None, "b" * 40 + "\n"],
+)
 def test_bad_commit_rejected(commit):
     assert not run(source_commit=commit)["passed"]
 
