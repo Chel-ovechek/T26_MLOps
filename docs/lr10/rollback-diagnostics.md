@@ -68,4 +68,6 @@ PY
 
 ## Состояние прогона
 
+Личный [PR #151](https://github.com/GundosCore/T26_MLOps/pull/151). Подготовка данных выполнена на `e476a964969d59f57d4335d0c13e94aafc075d0d`, Prefect run `362bfc87-98eb-48ce-9e5f-3918571bf223`. Файл `reports/prefect/lr10-148-a/prepared.csv` имеет SHA-256 `586bf386a156998c11ff98ce85910e9c9d6f2115a2e544456585b029bd57bb93`, test ROC AUC 1.0.
+
 В базовом коммите ЛР10 `e476a96` опубликован контракт Registry. Эксперимент с alias ожидает CLI rollback и первого выпуска в личной SQLite. Код выхода и результат отката заполняются по реальному запуску.
