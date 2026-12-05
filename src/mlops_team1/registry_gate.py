@@ -8,6 +8,7 @@ from typing import Any
 
 _GIT_SHA_RE = re.compile(r"[0-9a-f]{40}")
 _SHA256_RE = re.compile(r"[0-9a-f]{64}")
+_VERSION_RE = re.compile(r"[1-9][0-9]*")
 SCHEMA_VERSION = "1.0.0"
 _STATUSES = ("approved", "rolled_back")
 
@@ -25,6 +26,12 @@ def _finite_number(name: str, value: Any) -> float:
 def _require_str(name: str, value: Any) -> str:
     if not isinstance(value, str) or not value.strip():
         raise ValueError(f"{name} must be a non-empty string")
+    return value
+
+
+def _require_version(name: str, value: Any) -> str:
+    if not isinstance(value, str) or not _VERSION_RE.fullmatch(value):
+        raise ValueError(f"{name} must be a positive version number")
     return value
 
 
@@ -93,10 +100,10 @@ def build_release_manifest(
 ) -> dict[str, Any]:
     """Собрать release manifest. Поля берутся только явно, лишние ключи отбрасываются."""
     _require_str("model_name", model_name)
-    _require_str("model_version", model_version)
+    _require_version("model_version", model_version)
     _require_str("mlflow_run_id", mlflow_run_id)
     if previous_champion_version is not None:
-        _require_str("previous_champion_version", previous_champion_version)
+        _require_version("previous_champion_version", previous_champion_version)
     if not isinstance(source_commit, str) or not _GIT_SHA_RE.fullmatch(source_commit):
         raise ValueError("source_commit must be a full 40-character git SHA")
     if not isinstance(data_sha256, str) or not _SHA256_RE.fullmatch(data_sha256):
@@ -110,6 +117,8 @@ def build_release_manifest(
         "quality_gate.minimum_roc_auc", quality_gate.get("minimum_roc_auc")
     )
     roc_auc = _finite_number("quality_gate.roc_auc", quality_gate.get("roc_auc"))
+    if roc_auc < minimum_roc_auc:
+        raise ValueError("quality_gate.roc_auc is below minimum_roc_auc")
 
     status = decision.get("status")
     if status not in _STATUSES:

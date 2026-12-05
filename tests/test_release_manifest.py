@@ -101,15 +101,32 @@ def test_bad_data_hash_rejected(digest):
         make(data_sha256=digest)
 
 
-@pytest.mark.parametrize("version", [2, "", None])
-def test_version_must_be_string(version):
+@pytest.mark.parametrize("version", [2, "", None, "latest", "0", "-1", "01", "1.5", "2\n", " 2"])
+def test_model_version_must_be_positive_number(version):
     with pytest.raises(ValueError):
         make(model_version=version)
+
+
+@pytest.mark.parametrize("version", [1, "", "latest", "0", "-1", "01", "1\n"])
+def test_previous_champion_must_be_positive_number_or_null(version):
+    with pytest.raises(ValueError):
+        make(previous_champion_version=version)
 
 
 def test_failed_quality_gate_rejected():
     with pytest.raises(ValueError):
         make(quality_gate={"passed": False})
+
+
+def test_metric_below_threshold_rejected():
+    gate = {"passed": True, "minimum_roc_auc": 0.9, "roc_auc": 0.4}
+    with pytest.raises(ValueError):
+        make(quality_gate=gate)
+
+
+def test_metric_equal_to_threshold_accepted():
+    gate = {"passed": True, "minimum_roc_auc": 0.5, "roc_auc": 0.5}
+    assert make(quality_gate=gate)["quality_gate"]["roc_auc"] == 0.5
 
 
 @pytest.mark.parametrize(
