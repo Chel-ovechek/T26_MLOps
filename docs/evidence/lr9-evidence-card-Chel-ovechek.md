@@ -127,28 +127,49 @@ CI run: `47173559730`.
 
 Блокирующих замечаний после проверки не осталось.
 
-## 6. Обычный успешный запуск Prefect
+## 6. Обычный успешный запуск Prefect на lr9-v1
 
 Для проверки штатного сценария flow запущен без параметра `--simulate-transient-failure`.
 
-Команда:
+Перед запуском проверен SHA текущего кода:
 
 ```powershell
-python -m mlops_team1.orchestration --data tests/fixtures/flights_lr9_smoke.csv --contract data/contract.json --run-dir reports/prefect/psyurnikov-success-01 --model reports/prefect/psyurnikov-success-01/model.joblib --n-estimators 80 --max-depth 4 --random-state 42 --threshold 0.5 --minimum-roc-auc 0.5
+git rev-parse HEAD
+```
+
+Результат:
+
+```text
+622cae257592c1d08d6e36b9cf85f4433b518a04
+```
+
+Запуск выполнен в состоянии detached HEAD на теге `lr9-v1`, рабочее дерево было чистым.
+
+Команда запуска:
+
+```powershell
+$runDir = "reports/prefect/lr9-v1-success-02"
+
+git rev-parse HEAD
+
+.\.venv\Scripts\python.exe -m mlops_team1.orchestration --data tests/fixtures/flights_lr9_smoke.csv --contract data/contract.json --run-dir $runDir --model "$runDir/model.joblib" --n-estimators 80 --max-depth 4 --random-state 42 --threshold 0.5 --minimum-roc-auc 0.5
 ```
 
 Данные запуска из `run-summary.json`:
 
-| Поле                     | Значение                               |
-| ------------------------ | -------------------------------------- |
-| Flow                     | `flight-delay-training`                |
-| Run name                 | `iron-squirrel`                        |
-| Run ID                   | `cc89b5c1-5c33-4372-98a3-73bf33507228` |
-| Входной файл             | `tests/fixtures/flights_lr9_smoke.csv` |
-| Контракт                 | `data/contract.json`                   |
-| Стадии                   | validate, preprocess, train, evaluate  |
-| Количество строк fixture | 24                                     |
-| Итог quality gate        | passed                                 |
+| Поле                     | Значение                                   |
+| ------------------------ | ------------------------------------------ |
+| Flow                     | `flight-delay-training`                    |
+| Run name                 | `misty-bat`                                |
+| Run ID                   | `04ec7128-b4db-4cd7-9ac4-e0c198022044`     |
+| SHA кода                 | `622cae257592c1d08d6e36b9cf85f4433b518a04` |
+| Каталог запуска          | `reports/prefect/lr9-v1-success-02`        |
+| Входной файл             | `tests/fixtures/flights_lr9_smoke.csv`     |
+| Контракт                 | `data/contract.json`                       |
+| Стадии                   | validate, preprocess, train, evaluate      |
+| Количество строк fixture | 24                                         |
+| Итог flow                | Completed                                  |
+| Итог quality gate        | passed                                     |
 
 Параметры модели:
 
@@ -187,31 +208,58 @@ Quality gate:
 - minimum ROC AUC: `0.5`;
 - passed: `true`.
 
-В `run-summary.json` отсутствуют отдельные поля `status` и SHA коммита запущенного кода. Идентификатор запуска и его параметры подтверждены summary; отдельный SHA кода для этого запуска не зафиксирован.
+Все стадии flow завершились успешно. Run ID, параметры и результаты подтверждены `run-summary.json`, а SHA кода зафиксирован непосредственно перед запуском.
 
 Метрики получены на небольшой тестовой fixture из 24 строк. Их нельзя интерпретировать как оценку качества модели на реальных данных.
 
-## 7. Запуск с имитацией временной ошибки
+## 7. Запуск с имитацией временной ошибки на lr9-v1
 
 Для проверки retry использован параметр `--simulate-transient-failure`.
+
+Перед запуском повторно проверен SHA текущего кода:
+
+```powershell
+git rev-parse HEAD
+```
+
+Результат:
+
+```text
+622cae257592c1d08d6e36b9cf85f4433b518a04
+```
+
+Запуск также выполнен на теге `lr9-v1` в состоянии detached HEAD.
 
 Каталог запуска:
 
 ```text
-reports/prefect/vladimir-retry-02
+reports/prefect/lr9-v1-retry-02
 ```
 
-Данные Prefect:
+Команда:
 
-| Поле             | Значение                               |
-| ---------------- | -------------------------------------- |
-| Flow             | `flight-delay-training`                |
-| Run name         | `lemon-impala`                         |
-| Run ID           | `7324012f-9601-483b-b766-b484a73d27b3` |
-| Fixture          | `tests/fixtures/flights_lr9_smoke.csv` |
-| Количество строк | 24                                     |
-| Итог             | Completed                              |
-| Quality gate     | passed                                 |
+```powershell
+$runDir = "reports/prefect/lr9-v1-retry-02"
+
+git rev-parse HEAD
+
+.\.venv\Scripts\python.exe -m mlops_team1.orchestration --data tests/fixtures/flights_lr9_smoke.csv --contract data/contract.json --run-dir $runDir --model "$runDir/model.joblib" --n-estimators 80 --max-depth 4 --random-state 42 --threshold 0.5 --minimum-roc-auc 0.5 --simulate-transient-failure
+```
+
+Данные запуска из `run-summary.json`:
+
+| Поле             | Значение                                   |
+| ---------------- | ------------------------------------------ |
+| Flow             | `flight-delay-training`                    |
+| Run name         | `mutant-wildcat`                           |
+| Run ID           | `b1f72877-543b-4203-80f9-34f7031edf85`     |
+| SHA кода         | `622cae257592c1d08d6e36b9cf85f4433b518a04` |
+| Каталог запуска  | `reports/prefect/lr9-v1-retry-02`          |
+| Fixture          | `tests/fixtures/flights_lr9_smoke.csv`     |
+| Контракт         | `data/contract.json`                       |
+| Количество строк | 24                                         |
+| Итог flow        | Completed                                  |
+| Quality gate     | passed                                     |
 
 Параметры запуска:
 
@@ -222,28 +270,52 @@ reports/prefect/vladimir-retry-02
 - `minimum_roc_auc=0.5`;
 - `--simulate-transient-failure`.
 
-Последовательность выполнения:
+Подтверждённая последовательность из логов Prefect:
+
+1. Первая попытка preprocessing завершилась исключением `TransientPreprocessingError`.
+2. Prefect сообщил `Retry 1/2` и запланировал повтор через 0.1 секунды.
+3. Вторая попытка preprocessing завершилась успешно.
+4. Training и evaluation завершились успешно.
+5. Flow получил статус `Completed`.
+
+Фрагмент сообщения Prefect:
 
 ```text
-Preprocessing attempt 1
-TransientPreprocessingError
-Retry 1/2
+Task run failed with exception:
+TransientPreprocessingError(
+    'Simulated transient preprocessing failure; marker created at ...\\.retry-once'
+)
 
-Preprocessing attempt 2
-Preprocessing completed
-
-Training completed
-Evaluation completed
-Flow completed
+Retry 1/2 will start 0.1 second(s) from now
 ```
 
-Первая попытка завершилась ожидаемой временной ошибкой. Prefect выполнил повтор, после которого preprocessing и остальные стадии завершились успешно.
+После повтора preprocessing успешно обработал 24 строки.
 
 SHA-256 исходного и подготовленного файла:
 
 ```text
 586bf386a156998c11ff98ce85910e9c9d6f2115a2e544456585b029bd57bb93
 ```
+
+В `run-summary.json` указаны:
+
+- `data_sha256` — `586bf386a156998c11ff98ce85910e9c9d6f2115a2e544456585b029bd57bb93`;
+- `prepared_sha256` — `586bf386a156998c11ff98ce85910e9c9d6f2115a2e544456585b029bd57bb93`.
+
+Метрики smoke-run:
+
+| Метрика   | Значение |
+| --------- | -------: |
+| ROC AUC   |      1.0 |
+| Precision |      1.0 |
+| Recall    |      1.0 |
+| F1        |      1.0 |
+
+Quality gate:
+
+- threshold: `0.5`;
+- minimum ROC AUC: `0.5`;
+- passed: `true`.
 
 Созданные артефакты:
 
@@ -256,7 +328,7 @@ SHA-256 исходного и подготовленного файла:
 - `model.joblib`;
 - `run-summary.json`.
 
-Отдельный SHA коммита реально запущенного кода в сохранённых данных этого запуска не зафиксирован.
+Таким образом, повторный запуск подтверждён логами Prefect и результатами flow. SHA кода для этого сценария также зафиксирован непосредственно перед запуском.
 
 ## 8. Инженерные решения и риски
 
@@ -294,15 +366,17 @@ ChatGPT использовался как вспомогательный инс�
 - совпадение SHA-256 исходного и подготовленного файла;
 - результаты pytest и Ruff;
 - успешное выполнение CI;
-- фактический запуск Prefect с имитацией временной ошибки и последующим повтором.
+- фактические запуски Prefect на `lr9-v1` с обычным сценарием и имитацией временной ошибки.
 
 ## 10. Итог
 
 В рамках ЛР9 реализованы и проверены атомарная запись результата preprocessing и контролируемые повторные попытки для временных ошибок.
 
-Подтверждены два сценария:
+Подтверждены два сценария на одной и той же командной версии `lr9-v1` с SHA `622cae257592c1d08d6e36b9cf85f4433b518a04`:
 
-1. Обычный запуск без имитации сбоя — все стадии завершены, quality gate пройден.
-2. Запуск с имитацией временного сбоя — первая попытка завершилась `TransientPreprocessingError`, Prefect выполнил повтор, flow завершился успешно.
+1. Обычный запуск `misty-bat` — все стадии завершены, quality gate пройден.
+2. Запуск `mutant-wildcat` с имитацией временного сбоя — первая попытка завершилась `TransientPreprocessingError`, Prefect выполнил повтор, flow завершился успешно.
+
+Для обоих запусков зафиксированы Run ID, SHA кода, параметры, результаты и каталоги с JSON-доказательствами.
 
 Тесты, статические проверки и CI прошли. Изменения объединены в командную ветку через PR #137.
