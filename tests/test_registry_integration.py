@@ -40,6 +40,7 @@ def env(tmp_path: Path):
     summary = {
         "run_id": "00000000-0000-0000-0000-000000000001",
         "prepared_sha256": sha,
+        "model_sha256": hashlib.sha256(model.read_bytes()).hexdigest(),
         "test_metrics": {"roc_auc": 1.0},
         "quality_gate": {"passed": True, "minimum_roc_auc": 0.5},
     }
@@ -192,3 +193,63 @@ def test_bundle_from_other_run_is_rejected_before_registry(env) -> None:
     assert "не относится к оценённому прогону" in result["error"]
     client = MlflowClient(tracking_uri=env["tracking_uri"], registry_uri=env["tracking_uri"])
     assert client.search_model_versions(f"name='{MODEL_NAME}'") == []
+
+
+def test_other_run_with_same_metrics_is_rejected_by_model_sha(env) -> None:
+    from mlops_team1.train import train_model
+
+    other = env["tmp"] / "other-run.joblib"
+    train_model(env["prepared"], other, n_estimators=25)
+    assert other.read_bytes() != env["model"].read_bytes()
+
+    code = _register(env, model_path=other)
+    result = json.loads(env["out"].read_text(encoding="utf-8"))
+
+    assert code == 1
+    assert result["status"] == "rejected"
+    assert "не относится к оценённому прогону" in result["error"]
+    client = MlflowClient(tracking_uri=env["tracking_uri"], registry_uri=env["tracking_uri"])
+    assert client.search_model_versions(f"name='{MODEL_NAME}'") == []
+    with pytest.raises(Exception):  # noqa: B017 - alias не должен появиться
+        client.get_model_version_by_alias(MODEL_NAME, "candidate")
+
+
+def test_summary_without_model_sha_is_rejected(env) -> None:
+    summary = json.loads(env["summary"].read_text(encoding="utf-8"))
+    del summary["model_sha256"]
+    env["summary"].write_text(json.dumps(summary), encoding="utf-8")
+
+    assert _register(env) == 1
+    result = json.loads(env["out"].read_text(encoding="utf-8"))
+    assert result["status"] == "rejected"
+    assert "model_sha256" in result["error"]
+    client = MlflowClient(tracking_uri=env["tracking_uri"], registry_uri=env["tracking_uri"])
+    assert client.search_model_versions(f"name='{MODEL_NAME}'") == []
+
+
+def test_prefect_run_summary_registers_end_to_end(env) -> None:
+    pytest.importorskip("prefect")
+    import hashlib
+
+    from prefect.testing.utilities import prefect_test_harness
+
+    from mlops_team1.orchestration import flight_delay_training
+
+    contract = Path(__file__).parent.parent / "data" / "contract.json"
+    run_dir = env["tmp"] / "flow-run"
+    model = env["tmp"] / "flow-model.joblib"
+    with prefect_test_harness():
+        flight_delay_training(SMOKE_CSV, contract, run_dir, model)
+
+    summary = json.loads((run_dir / "run-summary.json").read_text(encoding="utf-8"))
+    assert summary["model_sha256"] == hashlib.sha256(model.read_bytes()).hexdigest()
+
+    code = _register(
+        env,
+        model_path=model,
+        data_path=run_dir / "prepared.csv",
+        summary_path=run_dir / "run-summary.json",
+    )
+    assert code == 0
+    result = json.loads(env["out"].read_text(encoding="utf-8"))
+    assert result["prefect_run_id"] == str(summary["run_id"])

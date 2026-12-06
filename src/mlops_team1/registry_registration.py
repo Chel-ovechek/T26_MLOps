@@ -64,6 +64,21 @@ def _check_bundle(model_path: Path, data: pd.DataFrame) -> tuple[dict, pd.DataFr
     return bundle, sample
 
 
+def _verify_model_sha256(model_sha256: str, summary: dict) -> None:
+    """SHA-256 регистрируемого файла должен совпасть с SHA-256 оценённой модели в summary."""
+    claimed = summary.get("model_sha256")
+    if not isinstance(claimed, str) or not claimed:
+        raise RegistrationError(
+            "В summary нет model_sha256: связь модели с оценённым прогоном не доказана. "
+            "Перезапусти flow, чтобы он записал model_sha256."
+        )
+    if claimed != model_sha256:
+        raise RegistrationError(
+            "Модель не относится к оценённому прогону: SHA-256 в summary "
+            f"{claimed}, у переданной модели {model_sha256}"
+        )
+
+
 def _verify_bundle_matches_evaluation(bundle: dict, data_path: Path, summary: dict) -> None:
     """Сверяет bundle с оценённым прогоном: ROC AUC на тесте должен совпасть с summary.
 
@@ -139,8 +154,9 @@ def _register(
 
     data = pd.read_csv(data_path)
     bundle, sample = _check_bundle(model_path, data)
-    _verify_bundle_matches_evaluation(bundle, data_path, summary)
     model_sha256 = _sha256(model_path)
+    _verify_model_sha256(model_sha256, summary)
+    _verify_bundle_matches_evaluation(bundle, data_path, summary)
     prepared_sha256 = _sha256(data_path)
     summary_dir = Path(summary_path).parent
     report_file = summary_dir / REPORT_NAME
