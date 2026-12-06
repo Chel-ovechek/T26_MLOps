@@ -22,6 +22,7 @@
 - До PR локально: `ruff check` и `ruff format --check` без замечаний, `tests/test_registry_integration.py` и `tests/test_ci_contract.py` дали 23 passed поверх gate из PR #153.
 - Первый прогон CI на PR упал: `1 failed, 361 passed, 1 skipped`. Упал `tests/test_layers.py::test_every_test_has_exactly_one_layer`: файл `test_registry_integration.py` не был указан в `LAYER_BY_FILE` в `tests/conftest.py`. Локально это не проявилось, потому что я запускал только два файла, а не весь набор.
 - Исправление (коммит `98d7095`): в `tests/conftest.py` добавлена строка `"test_registry_integration": "pipeline"`. Это единственное изменение файла, так же поступил Владимир в PR #153. После исправления полный `pytest` локально: 363 passed, `ruff check` и `ruff format --check` без замечаний.
+- CI на PR #155 после исправления (коммит `98d7095`): `quality` и `container` success.
 
 ## Не выполнено
 
