@@ -43,6 +43,8 @@ LAYER_BY_FILE = {
     "test_quality": "project",
     "test_fixtures": "project",
     "test_layers": "project",
+    "test_registry_gate": "pipeline",
+    "test_release_manifest": "pipeline",
 }
 
 
