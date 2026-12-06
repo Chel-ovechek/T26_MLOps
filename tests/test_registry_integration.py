@@ -169,3 +169,26 @@ def test_broken_bundle_is_reported_and_registry_unchanged(env, content) -> None:
     assert "модел" in report["error"]
     client = MlflowClient(tracking_uri=env["tracking_uri"], registry_uri=env["tracking_uri"])
     assert client.search_registered_models() == []
+
+
+def test_bundle_from_other_run_is_rejected_before_registry(env) -> None:
+    import pandas as pd
+
+    from mlops_team1.train import train_model
+
+    other_csv = env["tmp"] / "other" / "prepared.csv"
+    other_csv.parent.mkdir()
+    frame = pd.read_csv(SMOKE_CSV)
+    frame["ArrDelay"] = (frame["ArrDelay"] < 15).astype(int) * 30
+    frame.to_csv(other_csv, index=False)
+    foreign = env["tmp"] / "foreign.joblib"
+    train_model(other_csv, foreign, n_estimators=10)
+
+    code = _register(env, model_path=foreign)
+    result = json.loads(env["out"].read_text(encoding="utf-8"))
+
+    assert code == 1
+    assert result["status"] == "rejected"
+    assert "не относится к оценённому прогону" in result["error"]
+    client = MlflowClient(tracking_uri=env["tracking_uri"], registry_uri=env["tracking_uri"])
+    assert client.search_model_versions(f"name='{MODEL_NAME}'") == []

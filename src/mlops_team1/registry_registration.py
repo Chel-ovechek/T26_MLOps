@@ -9,12 +9,14 @@ from pathlib import Path
 
 import pandas as pd
 
+from mlops_team1.evaluate import classification_metrics
 from mlops_team1.model_io import load_bundle
 from mlops_team1.registry_gate import evaluate_gate
 
 EXPERIMENT_NAME = "team-1-flight-delay-registry"
 FEATURES = ["DepHour", "IsWeekend"]
 REPORT_NAME = "04-evaluation.json"
+ROC_AUC_TOLERANCE = 1e-9
 
 
 class RegistrationError(Exception):
@@ -60,6 +62,32 @@ def _check_bundle(model_path: Path, data: pd.DataFrame) -> tuple[dict, pd.DataFr
     if not all(math.isfinite(float(v)) and 0.0 <= float(v) <= 1.0 for v in proba.ravel()):
         raise RegistrationError("predict_proba вернул значение вне [0, 1]")
     return bundle, sample
+
+
+def _verify_bundle_matches_evaluation(bundle: dict, data_path: Path, summary: dict) -> None:
+    """Сверяет bundle с оценённым прогоном: ROC AUC на тесте должен совпасть с summary.
+
+    Считается тем же способом, что в evaluate_stage (сортировка по FlightDate, срез
+    после validation_end, метка ArrDelay >= 15). Чужой, но корректный bundle даёт
+    другой ROC AUC и отклоняется до записи в Registry.
+    """
+    try:
+        frame = pd.read_csv(data_path, parse_dates=["FlightDate"])
+        frame = frame.sort_values("FlightDate", kind="stable")
+        test = frame.iloc[bundle["split"]["validation_end"] :]
+        labels = (test["ArrDelay"] >= 15).astype(int).to_numpy()
+        scores = bundle["model"].predict_proba(test[bundle["features"]])[:, 1]
+        actual = classification_metrics(labels, scores)["roc_auc"]
+    except Exception as exc:
+        raise RegistrationError(
+            f"Не удалось пересчитать ROC AUC модели на тесте: {type(exc).__name__}: {exc}"
+        ) from exc
+    claimed = (summary.get("test_metrics") or {}).get("roc_auc")
+    if not isinstance(claimed, (int, float)) or abs(actual - float(claimed)) > ROC_AUC_TOLERANCE:
+        raise RegistrationError(
+            f"Модель не относится к оценённому прогону: ROC AUC в summary {claimed}, "
+            f"пересчитанный по переданной модели {actual:.6f}"
+        )
 
 
 def _find_existing(client, model_name: str, model_sha256: str):
@@ -111,6 +139,7 @@ def _register(
 
     data = pd.read_csv(data_path)
     bundle, sample = _check_bundle(model_path, data)
+    _verify_bundle_matches_evaluation(bundle, data_path, summary)
     model_sha256 = _sha256(model_path)
     prepared_sha256 = _sha256(data_path)
     summary_dir = Path(summary_path).parent
