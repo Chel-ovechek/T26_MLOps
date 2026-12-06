@@ -13,7 +13,7 @@
 - `register_candidate`: читает `run-summary.json`, считает SHA-256 `prepared.csv`, вызывает `evaluate_gate` (модуль Владимира), загружает bundle и проверяет признаки `DepHour`, `IsWeekend` и что `predict_proba` конечен и лежит в [0, 1].
 - Связь модели с оценённым прогоном: SHA-256 переданного `.joblib` должен совпасть с `model_sha256` из `run-summary.json`. Если поля нет или хеш другой, регистрация отклоняется до создания версии и alias. Дополнительно ROC AUC модели пересчитывается на тестовой части и сверяется с summary.
 - Версия регистрируется в MLflow Model Registry на SQLite с signature и input example, теги версии: `validation_status`, `source_commit`, `data_sha256`, `quality_report`, `owner_team`, `release_status`, `prefect_run_id`, `model_sha256`. Теги читаются обратно и проверяются, после этого ставится alias `candidate`.
-- Идемпотентность по тегу `model_sha256`: повтор с той же моделью возвращает ту же версию и не трогает `champion`. Другой `source_commit`, `data_sha256` или `prepared_run_id` у той же модели считается конфликтом происхождения.
+- Идемпотентность по тегу `model_sha256`: повтор с той же моделью возвращает ту же версию и не трогает `champion`. Другой `source_commit`, `data_sha256` или `prefect_run_id` у той же модели считается конфликтом происхождения.
 - CI: шаг «Registry smoke» запускает `tests/test_registry_integration.py`, отчёт `reports/registry/*.json` попадает в артефакты. `tests/test_ci_contract.py` обновлён.
 - Тесты (10): регистрация с signature, тегами и загрузкой по версии и `@candidate`; повтор; конфликт происхождения; отказ gate при пороге 1.1; сломанный bundle (2 случая); bundle с другим ROC AUC; bundle другого прогона с тем же ROC AUC; summary без `model_sha256`; сквозной путь от прогона Prefect до регистрации.
 
@@ -25,11 +25,22 @@
 - Ревью Стаса, замечание 2: на `9bf6999` ошибка осталась. У моделей на 60 и 100 деревьях ROC AUC одинаково 1.0, Registry принял чужую модель и передвинул `candidate`. Мой тест проверял только модель с другим ROC AUC, поэтому этот случай не поймал.
 - Исправление `8e5108d`: flow пишет `model_sha256` оценённой модели в `run-summary.json`, регистрация его сверяет. Полный `pytest` 364 → 367 passed, `ruff` без замечаний. Стас проверил `8e5108d` у себя и одобрил.
 
-## Не выполнено
+## Зарегистрированная версия
 
-- Ручные прогоны Prefect A и B на локальном сервере MLflow не запускал. Сквозной путь «прогон Prefect → регистрация» покрыт тестом `test_prefect_run_summary_registers_end_to_end`.
-- Личный сценарий через CLI регистрации вручную не запускал. Сломанный bundle покрыт тестом `test_broken_bundle_is_reported_and_registry_unchanged`.
+- Запуск: скрипт `lr10_scenario.py` (в репозиторий не добавлен), код ветки `lr10/register-model` на коммите `8e5108d0b709d7841ff1b2beb50d03ab24144f0b`, Registry на локальной SQLite `reports/lr10-nikita/mlflow.db`.
+- Прогон Prefect: flow `flight-delay-training`, run `ruddy-walrus`, ID `ad36d7fb-992a-4eb4-8617-355189fc574c`, данные `tests/fixtures/flights_lr9_smoke.csv`, ROC AUC на тесте 1.0 (smoke-набор, не оценка качества).
+- Модель: SHA-256 `660fe1a95eb0e040b2e0cd410626bf46ca0772b8c221de44cbaf002457af149d`, совпадает с `model_sha256` в `run-summary.json`.
+- Результат регистрации: код 0, статус `registered`, версия `1`, URI `models:/team-1-flight-delay-classifier/1`, MLflow run `06b30b9f79f24f2682eb3b944a7abbae`, alias `candidate` указывает на версию 1.
+- Теги версии: `validation_status=passed`, `release_status=candidate`, `owner_team=team-1`, `source_commit=8e5108d0b709d7841ff1b2beb50d03ab24144f0b`, `prefect_run_id=ad36d7fb-992a-4eb4-8617-355189fc574c`, `data_sha256=586bf386a156998c11ff98ce85910e9c9d6f2115a2e544456585b029bd57bb93`, `model_sha256=660fe1a9…af149d`, `quality_report=run-a/04-evaluation.json`.
 
+## Личный сценарий: повреждённая модель при действующем champion
+
+- Перед сценарием alias `champion` поставлен на версию 1.
+- Вместо модели передан файл `model-broken.joblib` с текстом вместо joblib, остальные входы те же (summary и `prepared.csv` прогона `ruddy-walrus`).
+- Результат: код 1, статус `rejected`, ошибка `Ошибка загрузки модели: ValueError: Файл модели повреждён или не является файлом joblib: model-broken.joblib (IndexError)`. Отчёт: `reports/lr10-nikita/register-broken.json`.
+- Registry не изменился: версии до и после `[1]`, `champion` и `candidate` по-прежнему на версии 1.
+- Отказ происходит на загрузке bundle, до проверки SHA и до любой записи в Registry.
+- Не выполнено: второй прогон Prefect (B) не запускал. Сценарий запущен через свой скрипт, а не через CLI регистрации Станислава.
 ## Ревью
 
 - Одобрил PR #153 Владимира (gate и release manifest) по описанию и CI, до локального запуска. Потом прогнал свои тесты поверх его gate: 23 passed.
