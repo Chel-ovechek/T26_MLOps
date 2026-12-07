@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 from math import isfinite
 from pathlib import Path
 
@@ -138,6 +139,7 @@ def flight_delay_training(
         max_depth=max_depth,
         random_state=random_state,
     )
+    model_sha256 = hashlib.sha256(Path(training_report["model_path"]).read_bytes()).hexdigest()
     evaluation_report = evaluate(
         prepared_path,
         Path(training_report["model_path"]),
@@ -156,6 +158,7 @@ def flight_delay_training(
         "prepared_path": preprocessing_report["data_path"],
         "prepared_sha256": preprocessing_report["sha256"],
         "model_path": training_report["model_path"],
+        "model_sha256": model_sha256,
         "parameters": training_report["parameters"],
         "test_metrics": evaluation_report["metrics"],
         "quality_gate": {
