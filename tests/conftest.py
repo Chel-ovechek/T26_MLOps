@@ -45,6 +45,7 @@ LAYER_BY_FILE = {
     "test_layers": "project",
     "test_registry_gate": "pipeline",
     "test_release_manifest": "pipeline",
+    "test_registry_integration": "pipeline",
 }
 
 
