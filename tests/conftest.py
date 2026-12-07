@@ -25,6 +25,7 @@ LAYER_BY_FILE = {
     "test_validation_stage": "data",
     "test_prefect_retry": "pipeline",
     "test_orchestration_inputs": "pipeline",
+    "test_registry_release": "pipeline",
     "test_model_bundle": "model",
     "test_model_io": "api",
     "test_api": "api",
@@ -43,6 +44,9 @@ LAYER_BY_FILE = {
     "test_quality": "project",
     "test_fixtures": "project",
     "test_layers": "project",
+    "test_registry_gate": "pipeline",
+    "test_release_manifest": "pipeline",
+    "test_registry_integration": "pipeline",
 }
 
 
