@@ -81,7 +81,15 @@ def _publish(env) -> None:
         shutil.copy(env["out"], Path(target) / "registration.json")
 
 
-def test_registration_version_signature_tags_and_exact_load(env) -> None:
+def test_registration_version_signature_tags_and_exact_load(env, monkeypatch) -> None:
+    create_model_version = MlflowClient.create_model_version
+    logged_model_ids = []
+
+    def create_with_logged_model_id(self, *args, **kwargs):
+        logged_model_ids.append(kwargs.get("model_id"))
+        return create_model_version(self, *args, **kwargs)
+
+    monkeypatch.setattr(MlflowClient, "create_model_version", create_with_logged_model_id)
     before = mlflow.get_tracking_uri()
     assert _register(env) == 0
     assert mlflow.get_tracking_uri() == before
@@ -112,6 +120,7 @@ def test_registration_version_signature_tags_and_exact_load(env) -> None:
         exact = mlflow.models.get_model_info(f"models:/{MODEL_NAME}/{version.version}")
         aliased = mlflow.models.get_model_info(f"models:/{MODEL_NAME}@candidate")
         assert exact.run_id == aliased.run_id == result["mlflow_run_id"]
+        assert exact.model_id and logged_model_ids == [exact.model_id]
         names = [c.name for c in exact.signature.inputs.inputs]
         assert names == ["DepHour", "IsWeekend"]
         assert exact.signature.outputs is not None

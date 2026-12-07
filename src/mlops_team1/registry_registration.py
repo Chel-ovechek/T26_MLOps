@@ -215,7 +215,11 @@ def _register(
                 serialization_format="cloudpickle",
             )
             version = client.create_model_version(
-                model_name, source=info.model_uri, run_id=run.info.run_id, tags=tags
+                model_name,
+                source=info.model_uri,
+                run_id=run.info.run_id,
+                tags=tags,
+                model_id=info.model_id,
             )
         stored = client.get_model_version(model_name, version.version)
         missing = [k for k, v in tags.items() if (stored.tags or {}).get(k) != v]
