@@ -1,0 +1,93 @@
+{
+  "source_commit": "1a38d8d6241967322b8e799858e01c2cd899096d",
+  "candidates": [
+    {
+      "label": "A",
+      "n_estimators": 60,
+      "model_name": "team-1-flight-delay-classifier",
+      "model_version": "1",
+      "exact_uri": "models:/team-1-flight-delay-classifier/1",
+      "mlflow_run_id": "6c08cb1b7a8f4197b38fa9ed98193240",
+      "prefect_run_id": "b315d030-8473-4af9-92ed-09f933387b77",
+      "source_commit": "1a38d8d6241967322b8e799858e01c2cd899096d",
+      "data_sha256": "586bf386a156998c11ff98ce85910e9c9d6f2115a2e544456585b029bd57bb93",
+      "model_sha256": "ef7adcbb2828a87a4d83db58da57c346669c20b3dc8c48c5c72c3ede77b724c1",
+      "version_tags": {
+        "validation_status": "passed",
+        "source_commit": "1a38d8d6241967322b8e799858e01c2cd899096d",
+        "data_sha256": "586bf386a156998c11ff98ce85910e9c9d6f2115a2e544456585b029bd57bb93",
+        "quality_report": "reports/team-acceptance/a/04-evaluation.json",
+        "owner_team": "team-1",
+        "release_status": "candidate",
+        "prefect_run_id": "b315d030-8473-4af9-92ed-09f933387b77",
+        "model_sha256": "ef7adcbb2828a87a4d83db58da57c346669c20b3dc8c48c5c72c3ede77b724c1"
+      },
+      "signature_inputs": [
+        "DepHour",
+        "IsWeekend"
+      ],
+      "has_input_example": true,
+      "gate": {
+        "passed": true,
+        "roc_auc": 1.0,
+        "minimum_roc_auc": 0.5,
+        "errors": []
+      },
+      "probabilities": [
+        [
+          0.016666666666666666,
+          0.9833333333333333
+        ],
+        [
+          0.9833333333333333,
+          0.016666666666666666
+        ]
+      ]
+    },
+    {
+      "label": "B",
+      "n_estimators": 100,
+      "model_name": "team-1-flight-delay-classifier",
+      "model_version": "2",
+      "exact_uri": "models:/team-1-flight-delay-classifier/2",
+      "mlflow_run_id": "1f42f8ef7e9f4e2cbb306ee27401720c",
+      "prefect_run_id": "d5e674f3-8a25-4540-a31b-cfb5e667e0f0",
+      "source_commit": "1a38d8d6241967322b8e799858e01c2cd899096d",
+      "data_sha256": "586bf386a156998c11ff98ce85910e9c9d6f2115a2e544456585b029bd57bb93",
+      "model_sha256": "9cdbb83195837865666ec6771136e5d9e48662184fbc7176c2fc087cf6e540f8",
+      "version_tags": {
+        "validation_status": "passed",
+        "source_commit": "1a38d8d6241967322b8e799858e01c2cd899096d",
+        "data_sha256": "586bf386a156998c11ff98ce85910e9c9d6f2115a2e544456585b029bd57bb93",
+        "quality_report": "reports/team-acceptance/b/04-evaluation.json",
+        "owner_team": "team-1",
+        "release_status": "candidate",
+        "prefect_run_id": "d5e674f3-8a25-4540-a31b-cfb5e667e0f0",
+        "model_sha256": "9cdbb83195837865666ec6771136e5d9e48662184fbc7176c2fc087cf6e540f8"
+      },
+      "signature_inputs": [
+        "DepHour",
+        "IsWeekend"
+      ],
+      "has_input_example": true,
+      "gate": {
+        "passed": true,
+        "roc_auc": 1.0,
+        "minimum_roc_auc": 0.5,
+        "errors": []
+      },
+      "probabilities": [
+        [
+          0.01,
+          0.99
+        ],
+        [
+          0.98,
+          0.02
+        ]
+      ]
+    }
+  ],
+  "candidate_before_first_release": "1",
+  "approval_status": "pending independent human review"
+}

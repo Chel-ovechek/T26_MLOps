@@ -1,0 +1,18 @@
+{
+  "reviewer": "snikersito",
+  "scope": "Обе точные версии одобрены к последовательному выпуску A, затем B",
+  "method": "Независимая сверка review-candidates.json. Ревьюер не открывал Registry и файлы моделей.",
+  "source": "Сообщение Никиты, переданное Станиславом",
+  "approved_versions": [
+    {
+      "model_name": "team-1-flight-delay-classifier",
+      "model_version": "1",
+      "mlflow_run_id": "6c08cb1b7a8f4197b38fa9ed98193240"
+    },
+    {
+      "model_name": "team-1-flight-delay-classifier",
+      "model_version": "2",
+      "mlflow_run_id": "1f42f8ef7e9f4e2cbb306ee27401720c"
+    }
+  ]
+}
