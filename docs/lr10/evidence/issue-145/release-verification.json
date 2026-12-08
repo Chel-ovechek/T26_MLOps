@@ -1,0 +1,86 @@
+{
+  "model_name": "team-1-flight-delay-classifier",
+  "source_commit": "1a38d8d6241967322b8e799858e01c2cd899096d",
+  "champion_sequence": [
+    {
+      "model_version": "1",
+      "mlflow_run_id": "6c08cb1b7a8f4197b38fa9ed98193240",
+      "resolved_model_uri": "models:/team-1-flight-delay-classifier/1",
+      "probabilities": [
+        [
+          0.016666666666666666,
+          0.9833333333333333
+        ],
+        [
+          0.9833333333333333,
+          0.016666666666666666
+        ]
+      ]
+    },
+    {
+      "model_version": "2",
+      "mlflow_run_id": "1f42f8ef7e9f4e2cbb306ee27401720c",
+      "resolved_model_uri": "models:/team-1-flight-delay-classifier/2",
+      "probabilities": [
+        [
+          0.01,
+          0.99
+        ],
+        [
+          0.98,
+          0.02
+        ]
+      ]
+    },
+    {
+      "model_version": "1",
+      "mlflow_run_id": "6c08cb1b7a8f4197b38fa9ed98193240",
+      "resolved_model_uri": "models:/team-1-flight-delay-classifier/1",
+      "probabilities": [
+        [
+          0.016666666666666666,
+          0.9833333333333333
+        ],
+        [
+          0.9833333333333333,
+          0.016666666666666666
+        ]
+      ]
+    }
+  ],
+  "gate_rejected": {
+    "before": {
+      "aliases": {
+        "candidate": "1",
+        "champion": "1"
+      },
+      "versions": [
+        "1",
+        "2"
+      ]
+    },
+    "after": {
+      "aliases": {
+        "candidate": "1",
+        "champion": "1"
+      },
+      "versions": [
+        "1",
+        "2"
+      ]
+    },
+    "exit_code": 1
+  },
+  "final_registry": {
+    "aliases": {
+      "candidate": "2",
+      "champion": "1"
+    },
+    "versions": [
+      "1",
+      "2"
+    ]
+  },
+  "reviewed_by": "snikersito",
+  "rollback_operator": "GundosCore"
+}

@@ -1,0 +1,12 @@
+{
+  "status": "rejected",
+  "error": "Quality gate не пройден: roc_auc 1.0 is below minimum_roc_auc 1.1",
+  "quality_gate": {
+    "passed": false,
+    "roc_auc": 1.0,
+    "minimum_roc_auc": 1.1,
+    "errors": [
+      "roc_auc 1.0 is below minimum_roc_auc 1.1"
+    ]
+  }
+}

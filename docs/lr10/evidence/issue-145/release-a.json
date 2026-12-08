@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0.0",
+  "model_name": "team-1-flight-delay-classifier",
+  "model_version": "1",
+  "previous_champion_version": null,
+  "mlflow_run_id": "6c08cb1b7a8f4197b38fa9ed98193240",
+  "source_commit": "1a38d8d6241967322b8e799858e01c2cd899096d",
+  "data_sha256": "586bf386a156998c11ff98ce85910e9c9d6f2115a2e544456585b029bd57bb93",
+  "resolved_model_uri": "models:/team-1-flight-delay-classifier/1",
+  "quality_gate": {
+    "passed": true,
+    "minimum_roc_auc": 0.5,
+    "roc_auc": 1.0
+  },
+  "decision": {
+    "status": "approved",
+    "approved_by": "snikersito"
+  }
+}
