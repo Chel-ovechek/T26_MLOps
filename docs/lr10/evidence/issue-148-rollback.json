@@ -1,0 +1,53 @@
+{
+  "command": "python -m mlops_team1.registry rollback --tracking-uri http://127.0.0.1:15010 --model-name team-1-flight-delay-classifier --data \"$PREPARED_CSV\" --target-version 2 --reason missing-target-drill --approved-by local-drill-only --output \"$DRILL/failure.json\"",
+  "target_version": 2,
+  "exit_code": 1,
+  "stderr_diagnostic": "Ошибка rollback: Версия 2 модели team-1-flight-delay-classifier не найдена.",
+  "stdout_empty": true,
+  "rollback_output_created": false,
+  "http_requests": [
+    {
+      "method": "GET",
+      "path": "/api/2.0/mlflow/registered-models/alias?name=team-1-flight-delay-classifier&alias=champion",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/2.0/mlflow/model-versions/get?name=team-1-flight-delay-classifier&version=2",
+      "status": 404
+    },
+    {
+      "method": "GET",
+      "path": "/api/2.0/mlflow/registered-models/alias?name=team-1-flight-delay-classifier&alias=champion",
+      "status": 200
+    }
+  ],
+  "before": {
+    "model_name": "team-1-flight-delay-classifier",
+    "version": "1",
+    "mlflow_run_id": "79ad47d251194e8593ab7824f9809861",
+    "resolved_model_uri": "models:/team-1-flight-delay-classifier/1",
+    "release_status": "approved",
+    "registered_versions": [
+      1
+    ],
+    "source_commit": "1a38d8d6241967322b8e799858e01c2cd899096d",
+    "prefect_run_id": "122ec9b0-4825-43df-9b70-3d30a5997279",
+    "data_sha256": "586bf386a156998c11ff98ce85910e9c9d6f2115a2e544456585b029bd57bb93",
+    "missing": 2
+  },
+  "after": {
+    "model_name": "team-1-flight-delay-classifier",
+    "version": "1",
+    "mlflow_run_id": "79ad47d251194e8593ab7824f9809861",
+    "resolved_model_uri": "models:/team-1-flight-delay-classifier/1",
+    "release_status": "approved",
+    "registered_versions": [
+      1
+    ],
+    "source_commit": "1a38d8d6241967322b8e799858e01c2cd899096d",
+    "prefect_run_id": "122ec9b0-4825-43df-9b70-3d30a5997279",
+    "data_sha256": "586bf386a156998c11ff98ce85910e9c9d6f2115a2e544456585b029bd57bb93",
+    "missing": 2
+  }
+}
